@@ -4,7 +4,7 @@
 
 DevKit reúne herramientas de desarrollo, datos, redes y criptografía en un espacio de trabajo bilingüe. Las herramientas del MVP procesan sus entradas en el navegador. La distribución de producción es estática y funciona en GitHub Pages.
 
-**Demo pública** · [DevKit en GitHub Pages](https://thepowerty.github.io/devkit/)
+**Demo pública** · [DevKit en GitHub Pages](https://NXD-Labs.github.io/devkit/)
 
 ![Dashboard de DevKit](docs/img/dashboard.png)
 
