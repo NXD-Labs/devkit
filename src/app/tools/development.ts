@@ -11,12 +11,21 @@ function runWorker(mode: 'regex' | 'diff', request: ToolRequest, signal: AbortSi
       signal.removeEventListener('abort', cancel);
     };
     const cancel = () => { dispose(); reject(signal.reason); };
-    const timeout = setTimeout(() => {
+    let timeout = setTimeout(() => {
       dispose();
-      reject(new ToolError(['Se superó el tiempo máximo de procesamiento.', 'Processing exceeded the time limit.']));
-    }, 1500);
+      reject(new ToolError(['No se pudo iniciar el trabajador local a tiempo.', 'The local worker could not start in time.']));
+    }, 10000);
     signal.addEventListener('abort', cancel, { once: true });
-    worker.onmessage = (event: MessageEvent<{ result: ToolResult } | { label: Localized }>) => {
+    worker.onmessage = (event: MessageEvent<{ ready: true } | { result: ToolResult } | { label: Localized }>) => {
+      if ('ready' in event.data) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => {
+          dispose();
+          reject(new ToolError(['Se superó el tiempo máximo de procesamiento.', 'Processing exceeded the time limit.']));
+        }, 1500);
+        worker.postMessage({ mode, request });
+        return;
+      }
       dispose();
       if ('result' in event.data) resolve(event.data.result);
       else reject(new ToolError(event.data.label));
@@ -25,7 +34,6 @@ function runWorker(mode: 'regex' | 'diff', request: ToolRequest, signal: AbortSi
       dispose();
       reject(new ToolError(['No se pudo ejecutar el trabajador local.', 'The local worker could not run.']));
     };
-    worker.postMessage({ mode, request });
   });
 }
 

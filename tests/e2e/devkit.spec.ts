@@ -263,20 +263,30 @@ test('formats JSON, validates bad input, imports and downloads text', async ({ p
   await expect(page.locator('.editor-output')).toHaveText('{"import":true}');
 });
 
-test('large files are rejected and Regex worker executes from Pages base path', async ({ page }) => {
-  await page.goto('./#/tool/regex');
-  await page.getByRole('button', { name: 'Cargar ejemplo' }).click();
-  await page.getByRole('button', { name: 'Buscar coincidencias' }).click();
-  await expect(page.locator('.editor-output')).toContainText('2026');
-  await page.getByLabel('Patrón').fill('[');
-  await page.getByRole('button', { name: 'Buscar coincidencias' }).click();
-  await expect(page.getByRole('status')).toContainText('Regex no válidos');
-  await page.locator('input[type=file]').setInputFiles({
-    name: 'large.txt', mimeType: 'text/plain', buffer: Buffer.alloc(1024 * 1024 + 1, 'x'),
+test.describe('cold worker loading', () => {
+  test.use({ serviceWorkers: 'block' });
+  test('large files are rejected and Regex worker executes from Pages base path', async ({ page, context }) => {
+    let delayed = false;
+    await context.route('**/worker-*.js', async route => {
+      delayed = true;
+      await new Promise(resolve => setTimeout(resolve, 1800));
+      await route.continue();
+    });
+    await page.goto('./#/tool/regex');
+    await page.getByRole('button', { name: 'Cargar ejemplo' }).click();
+    await page.getByRole('button', { name: 'Buscar coincidencias' }).click();
+    await expect(page.locator('.editor-output')).toContainText('2026', { timeout: 15000 });
+    expect(delayed).toBe(true);
+    await page.getByLabel('Patrón').fill('[');
+    await page.getByRole('button', { name: 'Buscar coincidencias' }).click();
+    await expect(page.getByRole('status')).toContainText('Regex no válidos');
+    await page.locator('input[type=file]').setInputFiles({
+      name: 'large.txt', mimeType: 'text/plain', buffer: Buffer.alloc(1024 * 1024 + 1, 'x'),
+    });
+    await expect(page.getByRole('status')).toContainText('supera 1 MiB');
+    await page.reload();
+    await expect(page.getByRole('heading', { name: 'Evaluador Regex' })).toBeVisible();
   });
-  await expect(page.getByRole('status')).toContainText('supera 1 MiB');
-  await page.reload();
-  await expect(page.getByRole('heading', { name: 'Evaluador Regex' })).toBeVisible();
 });
 
 test('favorites, history and preferences persist without input content', async ({ page }) => {

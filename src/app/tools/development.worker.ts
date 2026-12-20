@@ -15,3 +15,4 @@ worker.addEventListener('message', (event: MessageEvent<{ mode: 'regex' | 'diff'
     worker.postMessage({ label });
   }
 });
+worker.postMessage({ ready: true });
