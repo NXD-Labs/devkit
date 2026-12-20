@@ -98,6 +98,7 @@
         <input type="search" [attr.aria-label]="state.t('Filtrar catálogo','Filter catalog')" [placeholder]="state.t('Filtrar catálogo…','Filter catalog…')"
           [value]="query()" (input)="query.set($any($event.target).value)">
       </label>
+      <label class="field catalog-view"><span>{{ state.t('Vista','View') }}</span><select [value]="state.prefs().catalogView" (change)="state.update({catalogView: $any($event.target).value})"><option value="grid">{{ state.t('Cuadrícula','Grid') }}</option><option value="compact">{{ state.t('Compacta','Compact') }}</option><option value="categories">{{ state.t('Por categorías','By category') }}</option></select></label>
     </div>
     @if (!page) {
       <div class="filter-bar" role="group" [attr.aria-label]="state.t('Filtrar por categoría','Filter by category')">
@@ -107,9 +108,16 @@
         }
       </div>
     }
-    <div class="tool-grid">
-      @for (tool of visible(); track tool.id) { <dk-tool-card [tool]="tool" /> }
-    </div>
+    @if (state.prefs().catalogView === 'categories') {
+      @for (group of groups(); track group.category.id) {
+        <h3 class="catalog-group-title">{{ state.label(group.category.label) }}</h3>
+        <div class="tool-grid">@for (tool of group.tools; track tool.id) { <dk-tool-card [tool]="tool" /> }</div>
+      }
+    } @else {
+      <div class="tool-grid" [class.compact-grid]="state.prefs().catalogView === 'compact'">
+        @for (tool of visible(); track tool.id) { <dk-tool-card [tool]="tool" /> }
+      </div>
+    }
     @if (!visible().length) {
       <div class="empty catalog-empty">
         <p>{{ query() || filter() ? state.t('No hay resultados para esta búsqueda.', 'No results match this search.') : state.t('Todavía no hay herramientas en esta categoría.', 'This category does not have tools yet.') }}</p>

@@ -39,14 +39,14 @@ export class CommandMenuComponent {
   readonly state = inject(AppState);
   private readonly ref = inject(DialogRef<Tool>);
   readonly category = categoryById;
-  readonly results = signal<Tool[]>(tools.slice(0, 8));
+  readonly results = signal<Tool[]>([...this.state.prefs().commandHistory.flatMap(id => toolById(id) ?? []), ...tools.filter(tool => !this.state.prefs().commandHistory.includes(tool.id))].slice(0, 12));
   readonly active = signal(0);
 
   search(value: string) {
     this.results.set(searchTools(value).slice(0, 12));
     this.active.set(0);
   }
-  choose(tool: Tool) { this.ref.close(tool); }
+  choose(tool: Tool) { this.state.recordCommand(tool.id); this.ref.close(tool); }
   handle(event: KeyboardEvent) {
     const results = this.results();
     if (!results.length) return;

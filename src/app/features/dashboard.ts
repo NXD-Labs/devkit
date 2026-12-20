@@ -57,6 +57,7 @@ export class DashboardComponent {
     const category = this.category()?.id ?? this.filter();
     return searchTools(this.query()).filter(tool => !category || tool.category === category);
   });
+  readonly groups = computed(() => this.categories.map(category => ({ category, tools: this.visible().filter(tool => tool.category === category.id) })).filter(group => group.tools.length));
   readonly confirmClear = signal(false);
   readonly title = computed(() => this.category() ? this.state.label(this.category()!.label)
     : this.page === 'favorites' ? this.state.t('Favoritos', 'Favorites') : this.state.t('Recientes', 'Recent'));

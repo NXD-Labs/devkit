@@ -36,6 +36,7 @@ import { IconComponent } from '../shared/icon';
             <option value="2">{{ state.t('2 espacios','2 spaces') }}</option><option value="4">{{ state.t('4 espacios','4 spaces') }}</option><option value="tab">{{ state.t('Tabulador','Tab') }}</option>
           </select>
         </label>
+        <label class="settings-row"><span>{{ state.t('Editor avanzado','Advanced editor') }}</span><input type="checkbox" [checked]="state.prefs().advancedEditor" (change)="state.update({advancedEditor: $any($event.target).checked})"></label>
       </section>
       <section class="settings-panel">
         <h2>{{ state.t('Privacidad','Privacy') }}</h2>
@@ -111,26 +112,9 @@ export class SettingsComponent {
       <p>{{ state.t('LocalStorage guarda preferencias y favoritos. IndexedDB guarda identificadores, fechas y frecuencia de acceso si el historial está activado.', 'LocalStorage holds preferences and favorites. IndexedDB holds tool identifiers, dates and visit counts when history is on.') }}</p>
       <a routerLink="/settings">{{ state.t('Abrir configuración','Open settings') }}</a>
       <h2>{{ state.t('Conexión a Internet','Internet connection') }}</h2>
-      <p>{{ state.t('El navegador descarga los recursos estáticos de DevKit desde su alojamiento. Abrir un enlace externo solicita su destino. DevKit no incluye telemetría, publicidad ni envío de archivos.', 'Your browser downloads static DevKit assets from its host. Opening an external link requests its destination. DevKit includes no telemetry, advertising or file uploads.') }}</p>
-      <p>{{ state.t('El cliente REST previsto enviará datos al endpoint que elijas. La versión actual procesa todas sus herramientas localmente.', 'The planned REST client will send data to your chosen endpoint. The current version processes all tools locally.') }}</p>
+      <p>{{ state.t('El navegador descarga y puede almacenar en caché los recursos estáticos de DevKit. Abrir un enlace externo solicita su destino. DevKit no incluye telemetría ni publicidad.', 'Your browser downloads and may cache DevKit static assets. Opening an external link requests its destination. DevKit includes no telemetry or advertising.') }}</p>
+      <p>{{ state.t('El cliente REST transmite la petición al endpoint indicado al pulsar Enviar. Las demás herramientas procesan sus entradas localmente. Los archivos que exportes son copias explícitas.', 'The REST client transmits the request to the selected endpoint when you press Send. Other tools process inputs locally. Exported files are explicit copies.') }}</p>
     </article>
   `,
 })
 export class PrivacyComponent { readonly state = inject(AppState); }
-
-@Component({
-  selector: 'dk-workflows',
-  imports: [IconComponent, RouterLink],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div class="page-heading"><span class="tool-icon"><dk-icon name="workflow" /></span><h1>DevKit Workflows</h1>
-      <p>{{ state.t('Encadena transformaciones en un mismo espacio de trabajo.','Chain transformations in one workspace.') }}</p>
-    </div>
-    <section class="settings-panel prose-page">
-      <h2>{{ state.t('En el roadmap de la Fase 4','On the Phase 4 roadmap') }}</h2>
-      <p>{{ state.t('La ejecución encadenada se incorporará con pasos configurables, compatibilidad entre formatos y resultados intermedios en memoria.', 'Chained execution will add configurable steps, format compatibility and in-memory intermediate results.') }}</p>
-      <a routerLink="/">{{ state.t('Explorar herramientas disponibles','Explore available tools') }}</a>
-    </section>
-  `,
-})
-export class WorkflowsComponent { readonly state = inject(AppState); }

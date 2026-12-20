@@ -8,6 +8,6 @@ export const routes: Routes = [
   { path: 'tool/:id', loadComponent: () => import('./features/tool-page').then(m => m.ToolPageComponent) },
   { path: 'settings', loadComponent: () => import('./features/settings').then(m => m.SettingsComponent) },
   { path: 'privacy', loadComponent: () => import('./features/settings').then(m => m.PrivacyComponent) },
-  { path: 'workflows', loadComponent: () => import('./features/settings').then(m => m.WorkflowsComponent) },
+  { path: 'workflows', loadComponent: () => import('./features/workflows').then(m => m.WorkflowsComponent) },
   { path: '**', redirectTo: '' },
 ];

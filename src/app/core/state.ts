@@ -10,11 +10,16 @@ export interface Preferences {
   indent: 2 | 4 | 'tab';
   trackHistory: boolean;
   favorites: string[];
+  catalogView: 'grid' | 'compact' | 'categories';
+  advancedEditor: boolean;
+  panelSplit: number;
+  commandHistory: string[];
 }
 export interface Recent { id: string; opened: number; visits: number; }
 const key = 'devkit.preferences.v1';
 const defaults: Preferences = {
   language: 'es', theme: 'dark', fontSize: 14, indent: 2, trackHistory: true, favorites: [],
+  catalogView: 'grid', advancedEditor: false, panelSplit: 50, commandHistory: [],
 };
 
 function validate(input: unknown): Preferences {
@@ -30,6 +35,10 @@ function validate(input: unknown): Preferences {
     favorites: Array.isArray(values.favorites)
       ? [...new Set(values.favorites.filter(id => typeof id === 'string' && toolById(id)))]
       : [],
+    catalogView: values.catalogView === 'compact' || values.catalogView === 'categories' ? values.catalogView : 'grid',
+    advancedEditor: values.advancedEditor === true,
+    panelSplit: typeof values.panelSplit === 'number' && values.panelSplit >= 28 && values.panelSplit <= 72 ? values.panelSplit : 50,
+    commandHistory: Array.isArray(values.commandHistory) ? [...new Set(values.commandHistory.filter(id => typeof id === 'string' && toolById(id)))].slice(0, 12) : [],
   };
 }
 
@@ -60,6 +69,7 @@ export class AppState {
   });
   readonly recent = signal<Recent[]>([]);
   readonly storageError = signal(false);
+  private transfer: { toolId: string; text: string } | null = null;
 
   constructor() {
     this.media.addEventListener('change', event => this.systemDark.set(event.matches));
@@ -83,6 +93,18 @@ export class AppState {
 
   reset() { this.prefs.set({ ...defaults }); }
   importPreferences(text: string) { this.prefs.set(validate(JSON.parse(text))); }
+
+  recordCommand(id: string) {
+    if (!this.prefs().trackHistory) return;
+    this.update({ commandHistory: [id, ...this.prefs().commandHistory.filter(value => value !== id)].slice(0,12) });
+  }
+
+  sendInput(toolId: string, text: string) { this.transfer = { toolId, text }; }
+  consumeInput(toolId: string) {
+    const value = this.transfer?.toolId === toolId ? this.transfer.text : undefined;
+    this.transfer = null;
+    return value;
+  }
 
   toggleFavorite(id: string) {
     const favorites = this.prefs().favorites;
@@ -109,6 +131,7 @@ export class AppState {
   }
 
   removeRecent(id?: string) {
+    this.update({ commandHistory: id ? this.prefs().commandHistory.filter(value => value !== id) : [] });
     this.queueHistory(async () => {
       if (id) await this.database.recent.delete(id);
       else await this.database.recent.clear();

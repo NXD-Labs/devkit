@@ -31,10 +31,20 @@
                   }
                   @default {
                     <input class="code-option" type="text" autocomplete="off" [id]="'option-' + option.key"
-                      [formControlName]="option.key" [maxLength]="option.key === 'pattern' ? 2048 : 12" (input)="edited()">
+                      [formControlName]="option.key" [maxLength]="option.maxLength ?? (option.key === 'pattern' ? 2048 : 12)" (input)="edited()">
                   }
                 }
               </label>
+            }
+            @if (def.file; as binary) {
+              <div class="field binary-file">
+                <span>{{ state.label(binary.label) }}</span>
+                <input type="file" #binaryInput hidden [accept]="binary.accept ?? ''" (change)="selectBinary($event)">
+                <div class="controls">
+                  <button type="button" class="button" (click)="binaryInput.click()"><dk-icon name="upload" />{{ state.t('Seleccionar archivo','Select file') }}</button>
+                  @if (file(); as selected) { <span class="file-name">{{ selected.name }}</span><button type="button" class="icon-button" (click)="removeBinary()" [attr.aria-label]="state.t('Quitar archivo','Remove file')"><dk-icon name="x" /></button> }
+                </div>
+              </div>
             }
           </div>
           <div class="controls action-group">
@@ -51,8 +61,9 @@
           @if (item.input !== 'none') {
             <section class="editor-panel">
               <div class="panel-header">
-                <label for="tool-input"><dk-icon name="terminal" />{{ def.inputLabel ? state.label(def.inputLabel) : state.t('Entrada','Input') }}</label>
+                <label for="tool-input"><dk-icon name="terminal" />{{ item.id === 'qr' && options.get('mode')?.value !== 'url' ? state.t('Contenido','Content') : def.inputLabel ? state.label(def.inputLabel) : state.t('Entrada','Input') }}</label>
                 <div>
+                  <button type="button" class="button small" [attr.aria-pressed]="state.prefs().advancedEditor" (click)="state.update({advancedEditor: !state.prefs().advancedEditor})">{{ state.prefs().advancedEditor ? state.t('Básico','Basic') : state.t('Avanzado','Advanced') }}</button>
                   @if (item.id === 'color') {
                     <input class="color-picker" type="color" [value]="output()?.color?.slice(0, 7) ?? '#6366f1'" [attr.aria-label]="state.t('Elegir color','Pick a color')" (change)="navigateExampleColor($event)">
                   }
@@ -61,15 +72,18 @@
                   <button type="button" class="icon-button" [title]="state.t('Limpiar','Clear')" [attr.aria-label]="state.t('Limpiar','Clear')" (click)="clear()"><dk-icon name="trash-2" /></button>
                 </div>
               </div>
-              <textarea class="resize-none" id="tool-input" [class.half-input]="def.secondaryLabel" [formControl]="input" (input)="edited()" autocomplete="off"
-                spellcheck="false" [placeholder]="state.t('Pega o escribe aquí…','Paste or type here…')"></textarea>
+              @if (state.prefs().advancedEditor) {
+                <dk-code-editor [control]="input" editorId="tool-input" [language]="editorLanguage()" [label]="def.inputLabel ? state.label(def.inputLabel) : state.t('Entrada','Input')" (edited)="edited()" />
+              } @else { <textarea class="resize-none" id="tool-input" [class.half-input]="def.secondaryLabel" [formControl]="input" (input)="edited()" autocomplete="off"
+                spellcheck="false" [placeholder]="state.t('Pega o escribe aquí…','Paste or type here…')"></textarea> }
               @if (def.secondaryLabel) {
                 <div class="panel-header panel-divider">
                   <label for="secondary-input">{{ state.label(def.secondaryLabel) }}</label>
                   <input type="file" #secondaryFile hidden (change)="importFile($event, secondary)">
                   <button class="icon-button" type="button" (click)="secondaryFile.click()" [attr.aria-label]="state.t('Importar texto modificado','Import modified text')"><dk-icon name="upload" /></button>
                 </div>
-                <textarea class="half-input resize-none" id="secondary-input" [formControl]="secondary" (input)="edited()" spellcheck="false" autocomplete="off"></textarea>
+                @if (state.prefs().advancedEditor) { <dk-code-editor [control]="secondary" editorId="secondary-input" [language]="editorLanguage()" [label]="state.label(def.secondaryLabel)" (edited)="edited()" /> }
+                @else { <textarea class="half-input resize-none" id="secondary-input" [formControl]="secondary" (input)="edited()" spellcheck="false" autocomplete="off"></textarea> }
               }
             </section>
           }
@@ -96,6 +110,7 @@
                   <button type="button" class="icon-button" [disabled]="!output()" (click)="download()"
                     [title]="state.t('Descargar resultado','Download output')" [attr.aria-label]="state.t('Descargar resultado','Download output')"><dk-icon name="download" /></button>
                 }
+                @if (output()?.binary) { <button type="button" class="button small" (click)="downloadBinary()"><dk-icon name="download" />{{ state.t('Base de datos','Database') }}</button> }
                 <button type="button" class="icon-button" [disabled]="!output() && !busy()" (click)="edited()"
                   [title]="busy() ? state.t('Cancelar procesamiento','Cancel processing') : state.t('Limpiar resultado','Clear output')" [attr.aria-label]="busy() ? state.t('Cancelar procesamiento','Cancel processing') : state.t('Limpiar resultado','Clear output')"><dk-icon name="x" /></button>
               </div>
@@ -116,6 +131,9 @@
             }
           </section>
         </div>
+        @if (output() && transferTargets().length) {
+          <div class="transfer-controls"><label class="field"><span>{{ state.t('Enviar resultado a','Send output to') }}</span><select [value]="transferTarget()" (change)="transferTarget.set($any($event.target).value)"><option value="">{{ state.t('Selecciona una herramienta','Choose a tool') }}</option>@for (target of transferTargets(); track target.id) { <option [value]="target.id">{{ state.label(target.name) }}</option> }</select></label><button class="button" type="button" [disabled]="!transferTarget()" (click)="sendOutput()"><dk-icon name="arrow-right" />{{ state.t('Enviar','Send') }}</button></div>
+        }
         <div class="workbench-footer">
           <span role="status" [class.error-text]="error()">
             @if (error(); as message) { {{ state.label(message) }} }
@@ -124,7 +142,7 @@
           </span>
           @if (item.input !== 'none') {
             <label class="split-control">{{ state.t('División de paneles','Panel split') }}
-              <input type="range" min="28" max="72" [value]="divide()" (input)="divide.set($any($event.target).valueAsNumber)">
+              <input type="range" min="28" max="72" [value]="divide()" (input)="state.update({panelSplit: $any($event.target).valueAsNumber})">
             </label>
           }
           <span class="editor-shortcut"><kbd>Ctrl</kbd> <kbd>↵</kbd></span>

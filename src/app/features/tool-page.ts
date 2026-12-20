@@ -2,18 +2,19 @@ import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, injec
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, ReactiveFormsModule } from '@angular/forms';
 import { DomSanitizer } from '@angular/platform-browser';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { combineLatest, map } from 'rxjs';
-import { categoryById, Localized, Tool, toolById, tools } from '../core/catalog';
+import { canTransfer, categoryById, Localized, Tool, toolById, tools } from '../core/catalog';
 import { AppState } from '../core/state';
 import { createQrPng, downloadBlob, downloadText, maxFileBytes, readTextFile } from '../shared/browser';
 import { IconComponent } from '../shared/icon';
+import { CodeEditorComponent } from '../shared/code-editor';
 import { ToolDefinition, ToolError, ToolResult } from '../tools/contracts';
 import { loadTool } from '../tools/load-tool';
 
 @Component({
   selector: 'dk-tool-page',
-  imports: [IconComponent, RouterLink, ReactiveFormsModule],
+  imports: [IconComponent, RouterLink, ReactiveFormsModule, CodeEditorComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './tool-page.html',
 })
@@ -21,6 +22,7 @@ export class ToolPageComponent {
   readonly state = inject(AppState);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly params = toSignal(combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
     map(([path, query]) => ({ id: path.get('id') ?? '', example: query.has('example') })),
   ));
@@ -34,10 +36,22 @@ export class ToolPageComponent {
   readonly feedback = signal<Localized | null>(null);
   readonly loading = signal(false);
   readonly busy = signal(false);
-  readonly divide = signal(50);
+  readonly divide = computed(() => this.state.prefs().panelSplit);
   readonly preview = signal(true);
   readonly input = new FormControl('', { nonNullable: true });
   readonly secondary = new FormControl('', { nonNullable: true });
+  readonly file = signal<File | null>(null);
+  readonly transferTarget = signal('');
+  readonly transferTargets = computed(() => this.tool() ? tools.filter(target => canTransfer(this.tool()!.output, target)) : []);
+  readonly editorLanguage = computed(() => {
+    const tool = this.tool();
+    if (tool?.id === 'sql-format' || tool?.id === 'sqlite') return 'sql';
+    if (tool?.id === 'yaml-json' || tool?.id === 'openapi') return 'yaml';
+    if (tool?.id === 'color') return 'css';
+    if (tool?.input === 'json') return 'json';
+    if (tool?.input === 'markdown') return 'markdown';
+    return 'text';
+  });
   readonly options = new FormRecord<FormControl<string>>({});
   readonly svgPreview = computed(() => {
     const output = this.output();
@@ -77,7 +91,9 @@ export class ToolPageComponent {
         if (!current) return;
         this.configure(definition);
         this.definition.set(definition);
-        if (params.example) { this.example(); void this.run(); }
+        const transferred = this.state.consumeInput(tool.id);
+        if (transferred !== undefined) this.input.setValue(transferred);
+        else if (params.example) { this.example(); if (!definition.manualRun && !definition.file?.required) void this.run(); }
       }).catch(() => {
         if (current) this.error.set(['No se pudo cargar la herramienta.', 'Could not load the tool.']);
       }).finally(() => { if (current) this.loading.set(false); });
@@ -100,11 +116,13 @@ export class ToolPageComponent {
     this.error.set(null);
     this.output.set(null);
     this.feedback.set(null);
+    this.transferTarget.set('');
   }
   clear() {
     this.edited();
     this.input.reset('');
     this.secondary.reset('');
+    this.file.set(null);
   }
   example() {
     const definition = this.definition();
@@ -126,12 +144,16 @@ export class ToolPageComponent {
     if (!definition || this.busy()) return;
     this.error.set(null);
     this.feedback.set(null);
+    if (definition.file?.required && !this.file()) {
+      this.error.set(['Selecciona un archivo.', 'Select a file.']);
+      return;
+    }
     if ([this.input.value, this.secondary.value].some(text => new Blob([text]).size > maxFileBytes)) {
       this.error.set(['Cada entrada puede ocupar hasta 1 MiB.', 'Each input can use up to 1 MiB.']);
       return;
     }
     const controller = this.controller = new AbortController();
-    const request = { input: this.input.value, secondary: this.secondary.value, options: this.options.getRawValue() };
+    const request = { input: this.input.value, secondary: this.secondary.value, options: this.options.getRawValue(), file: this.file() ?? undefined };
     this.busy.set(true);
     try {
       const output = await definition.run(request, controller.signal);
@@ -168,6 +190,22 @@ export class ToolPageComponent {
     }
   }
 
+  selectBinary(event: Event) {
+    const control = event.target as HTMLInputElement;
+    const file = control.files?.[0];
+    control.value = '';
+    if (!file) return;
+    this.edited();
+    this.file.set(null);
+    if (file.size > (this.definition()?.file?.maxBytes ?? 0)) {
+      this.error.set(['El archivo supera el límite de tamaño de esta herramienta.', 'The file exceeds this tool’s size limit.']);
+      return;
+    }
+    this.file.set(file);
+  }
+
+  removeBinary() { this.edited(); this.file.set(null); }
+
   async copy() {
     const output = this.output();
     const tool = this.tool();
@@ -199,11 +237,32 @@ export class ToolPageComponent {
     if (!output?.qrModules) return;
     this.error.set(null);
     try {
-      downloadBlob(await createQrPng(output.qrModules), 'codigo-qr.png');
+      downloadBlob(await createQrPng(output.qrModules, output.pngSize), 'codigo-qr.png');
     } catch {
       if (this.output() === output) {
         this.error.set(['No se pudo descargar el código QR en PNG.', 'Could not download the QR code as PNG.']);
       }
+    }
+  }
+
+  downloadBinary() {
+    const binary = this.output()?.binary;
+    if (binary) downloadBlob(binary.blob, binary.filename);
+  }
+
+  async sendOutput() {
+    const id = this.transferTarget();
+    const output = this.output();
+    const target = this.transferTargets().find(tool => tool.id === id);
+    if (!target || !output) return;
+    if (new Blob([output.text]).size > maxFileBytes) { this.error.set(['El resultado supera el límite de entrada.', 'Output exceeds the input limit.']); return; }
+    if (id === this.tool()?.id) {
+      if (this.input.value && !window.confirm(this.state.t('¿Reemplazar la entrada actual con este resultado?', 'Replace the current input with this output?'))) return;
+      const text = output.text;
+      this.edited(); this.input.setValue(text);
+    } else {
+      this.state.sendInput(id, output.text);
+      if (!await this.router.navigateByUrl(target.route)) this.state.consumeInput(id);
     }
   }
 
