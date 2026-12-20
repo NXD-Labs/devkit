@@ -4,7 +4,7 @@ import AxeBuilder from '@axe-core/playwright';
 test('opens catalog, filters bilingually and uses keyboard palette', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Tu kit de desarrollo.' })).toBeVisible();
-  await expect(page.locator('.tool-card')).toHaveCount(14);
+  await expect(page.locator('.tool-card')).toHaveCount(15);
   await page.getByRole('searchbox', { name: 'Filtrar catálogo' }).fill('JSON validator');
   await expect(page.locator('.tool-card')).toHaveCount(1);
   await page.keyboard.press('Control+k');
@@ -14,6 +14,27 @@ test('opens catalog, filters bilingually and uses keyboard palette', async ({ pa
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/tool\/base64/);
   await expect(page.getByRole('heading', { name: 'Codificador Base64' })).toBeVisible();
+});
+
+test('finds the QR generator, previews and downloads an SVG, and validates links', async ({ page }) => {
+  await page.goto('./');
+  await page.getByRole('searchbox', { name: 'Filtrar catálogo' }).fill('qr enlace');
+  await page.getByRole('link', { name: /Generador de códigos QR/ }).click();
+  const input = page.getByLabel('Enlace', { exact: true });
+  const generate = page.getByRole('button', { name: 'Generar QR' });
+  const preview = page.getByRole('img', { name: 'Código QR del enlace' });
+  await input.fill('https://example.com/ruta?lang=es#inicio');
+  await generate.click();
+  await expect(preview).toBeVisible();
+  await expect(preview).toHaveJSProperty('complete', true);
+  expect(await preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar resultado' }).click();
+  expect((await download).suggestedFilename()).toBe('codigo-qr.svg');
+  await input.fill('javascript:alert(1)');
+  await expect(preview).toHaveCount(0);
+  await generate.click();
+  await expect(page.getByRole('status')).toContainText('Introduce un enlace válido');
 });
 
 test('formats JSON, validates bad input, imports and downloads text', async ({ page }) => {

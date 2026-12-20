@@ -39,6 +39,10 @@ export class ToolPageComponent {
   readonly input = new FormControl('', { nonNullable: true });
   readonly secondary = new FormControl('', { nonNullable: true });
   readonly options = new FormRecord<FormControl<string>>({});
+  readonly svgPreview = computed(() => {
+    const output = this.output();
+    return output ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(output.text) : '';
+  });
   private controller?: AbortController;
   private importRevision = 0;
   readonly tokens = computed(() => {
@@ -179,7 +183,9 @@ export class ToolPageComponent {
   download() {
     const output = this.output();
     const filename = this.definition()?.filename;
-    if (output && filename) downloadText(output.text, filename);
+    if (output && filename) {
+      downloadText(output.text, filename, this.tool()?.output === 'svg' ? 'image/svg+xml;charset=utf-8' : undefined);
+    }
   }
 
   navigateExampleColor(event: Event) {

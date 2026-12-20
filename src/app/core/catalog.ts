@@ -17,7 +17,7 @@ export const categories = [
   category('data-analysis', 'chart-no-axes-column', ['Análisis de datos', 'Data analysis']),
 ];
 
-export type DataType = 'text' | 'json' | 'markdown' | 'html' | 'report';
+export type DataType = 'text' | 'json' | 'markdown' | 'html' | 'report' | 'svg';
 export interface Tool {
   id: string;
   route: string;
@@ -40,7 +40,7 @@ function tool(id: string, category: CategoryId, icon: string, name: Localized,
               output: DataType = 'text', sensitive = false): Tool {
   return {
     id, route: '/tool/' + id, category, icon, name, description, keywords, version: '0.1.0',
-    input, output, workflow: input !== 'none' && output !== 'report', status: 'available',
+    input, output, workflow: input !== 'none' && output !== 'report' && output !== 'svg', status: 'available',
     sensitivity: sensitive ? 'sensitive' : 'standard', persistence: 'memory-only',
   };
 }
@@ -76,6 +76,9 @@ export const tools = [
   tool('url', 'encoding', 'link', ['Codificador URL', 'URL Encoder'],
     ['Codifica y decodifica componentes de URL y texto UTF-8.', 'Encode and decode URL components and UTF-8 text.'],
     'uri percent encode decode url escaping escape porcentaje codificar decodificar'),
+  tool('qr', 'encoding', 'qr-code', ['Generador de códigos QR', 'QR Code Generator'],
+    ['Crea un código QR escaneable a partir de un enlace.', 'Create a scannable QR code from a link.'],
+    'qrcode url enlace link http https svg', 'text', 'svg'),
   tool('password', 'security', 'key-round', ['Generador de contraseñas', 'Password Generator'],
     ['Genera contraseñas con aleatoriedad criptográfica.', 'Generate passwords using cryptographic randomness.'],
     'pass contraseña credential seguridad security random clave', 'none', 'text', true),

@@ -15,13 +15,13 @@ DevKit reúne herramientas de desarrollo, datos, redes y criptografía en un esp
 | Categoría | Herramientas |
 | --- | --- |
 | JSON y datos | Formateador/minificador JSON y validador JSON |
-| Codificación | Base64/Base64URL, componentes URL y timestamps Unix/ISO |
+| Codificación | Base64/Base64URL, componentes URL, generador de códigos QR y timestamps Unix/ISO |
 | Seguridad | UUID v4/v7, contraseñas, hashes e inspección JWT |
 | Redes y sistemas | IPv4 y CIDR |
 | Desarrollo | Regex, comparación de texto y Markdown |
 | Diseño | Conversión HEX, RGB(A), HSL(A) y HSV(A) |
 
-El dashboard y las rutas se alimentan de un catálogo de 14 herramientas. Incluye búsqueda bilingüe por nombres y sinónimos, paleta Ctrl/Cmd + K, favoritos reordenables, historial opcional, temas claro/oscuro/sistema y preferencias importables. Ctrl/Cmd + Intro ejecuta la herramienta abierta.
+El dashboard y las rutas se alimentan de un catálogo de 15 herramientas. Incluye búsqueda bilingüe por nombres y sinónimos, paleta Ctrl/Cmd + K, favoritos reordenables, historial opcional, temas claro/oscuro/sistema y preferencias importables. Ctrl/Cmd + Intro ejecuta la herramienta abierta.
 
 La identidad combina índigo, cian y fondos azulados, con Inter, JetBrains Mono y Lucide. Consulta [DESIGN.md](DESIGN.md) y el [contrato de interacción](UX-CONTRACT.md).
 

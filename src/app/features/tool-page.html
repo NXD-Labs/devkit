@@ -83,8 +83,10 @@
                     {{ preview() ? state.t('Ver HTML','View HTML') : state.t('Ver vista previa','View preview') }}
                   </button>
                 }
-                <button type="button" class="icon-button" [disabled]="!output()" (click)="copy()"
-                  [title]="state.t('Copiar resultado','Copy output')" [attr.aria-label]="state.t('Copiar resultado','Copy output')"><dk-icon name="copy" /></button>
+                @if (item.output !== 'svg') {
+                  <button type="button" class="icon-button" [disabled]="!output()" (click)="copy()"
+                    [title]="state.t('Copiar resultado','Copy output')" [attr.aria-label]="state.t('Copiar resultado','Copy output')"><dk-icon name="copy" /></button>
+                }
                 @if (def.filename) {
                   <button type="button" class="icon-button" [disabled]="!output()" (click)="download()"
                     [title]="state.t('Descargar resultado','Download output')" [attr.aria-label]="state.t('Descargar resultado','Download output')"><dk-icon name="download" /></button>
@@ -97,6 +99,8 @@
               @if (value.color) { <div class="color-swatch"><span [style.background]="value.color"></span></div> }
               @if (item.output === 'html' && preview()) {
                 <div class="markdown-preview" tabindex="0" [innerHTML]="value.text"></div>
+              } @else if (item.output === 'svg') {
+                <div class="image-preview"><img [src]="svgPreview()" [alt]="state.t('Código QR del enlace','QR code for the link')"></div>
               } @else if (value.diff) {
                 <pre class="editor-output diff-output" tabindex="0">@for (part of value.diff; track $index) {<span [class.diff-added]="part.added" [class.diff-removed]="part.removed">{{ part.value }}</span>}</pre>
               } @else {

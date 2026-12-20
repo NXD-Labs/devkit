@@ -286,6 +286,8 @@ select { appearance: none; padding-right: 28px; background-image: url('data:imag
 .color-picker { width: 34px; height: 30px; padding: 2px; border: 1px solid var(--edge); border-radius: 5px; }
 .color-swatch { background: repeating-conic-gradient(#aab5cb 0% 25%, #edf0f8 0% 50%) 50% / 16px 16px; margin: 12px 12px 0; border-radius: 7px; overflow: hidden; }
 .color-swatch span { display: block; height: 45px; }
+.image-preview { display: grid; flex: 1; place-items: center; padding: 16px; }
+.image-preview img { display: block; width: 100%; max-width: 320px; height: auto; }
 .markdown-preview { padding: 15px; min-height: 180px; max-height: 630px; overflow: auto; overflow-wrap: anywhere; }
 .markdown-preview h1, .markdown-preview h2, .markdown-preview h3 { font-weight: 700; margin-bottom: .5em; }
 .markdown-preview h1 { font-size: 1.55rem; }

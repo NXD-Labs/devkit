@@ -1,3 +1,4 @@
+import { renderSVG } from 'uqr';
 import { choice, json, result, ToolDefinition, ToolError } from './contracts';
 
 export function encodeBase64(text: string, urlSafe = false): string {
@@ -66,6 +67,27 @@ export const encodingTools: Record<string, ToolDefinition> = {
     run: ({ input, options }) => {
       try { return result(options['mode'] === 'decode' ? decodeURIComponent(input) : encodeURIComponent(input)); }
       catch { throw new ToolError(['Codificación URL no válida.', 'Invalid URL encoding.']); }
+    },
+  },
+  qr: {
+    example: 'https://example.com/', filename: 'codigo-qr.svg',
+    inputLabel: ['Enlace', 'Link'], action: ['Generar QR', 'Generate QR'],
+    note: ['Pega un enlace que empiece por https:// o http://. Puedes escanear el resultado o descargarlo como SVG.',
+      'Paste a link starting with https:// or http://. You can scan the result or download it as an SVG.'],
+    run: ({ input }) => {
+      const link = input.trim();
+      const url = /^https?:\/\/[^/\\\s]/i.test(link) ? URL.parse(link) : null;
+      if (!url) {
+        throw new ToolError(['Introduce un enlace válido que empiece por https:// o http://.',
+          'Enter a valid link starting with https:// or http://.']);
+      }
+      try {
+        return result(renderSVG(url.href, { ecc: 'M', border: 4, pixelSize: 1 }));
+      } catch (error) {
+        if (!(error instanceof RangeError) || error.message !== 'Data too long') throw error;
+        throw new ToolError(['El enlace es demasiado largo para generar un código QR.',
+          'The link is too long to generate a QR code.']);
+      }
     },
   },
   timestamp: {

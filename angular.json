@@ -17,7 +17,8 @@
               { "glob": "**/*", "input": "public" },
               { "glob": "LICENSE", "input": "node_modules/lucide-static", "output": "licenses/lucide" },
               { "glob": "LICENSE", "input": "node_modules/@fontsource-variable/inter", "output": "licenses/inter" },
-              { "glob": "LICENSE", "input": "node_modules/@fontsource-variable/jetbrains-mono", "output": "licenses/jetbrains-mono" }
+              { "glob": "LICENSE", "input": "node_modules/@fontsource-variable/jetbrains-mono", "output": "licenses/jetbrains-mono" },
+              { "glob": "LICENSE", "input": "node_modules/uqr", "output": "licenses/uqr" }
             ],
             "styles": ["src/styles.css"],
             "outputPath": "dist/devkit"
