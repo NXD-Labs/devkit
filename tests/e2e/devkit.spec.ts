@@ -216,8 +216,10 @@ test('advanced editor synchronizes input and static tool pages are discoverable'
 });
 
 test('installed app resources support offline local tools', async ({page,context}) => {
+  test.setTimeout(90000);
   await page.goto('./');
   await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.active),{},{timeout:20000});
+  await expect(page.locator('.local-status')).toHaveAttribute('data-offline','ready',{timeout:60000});
   await page.reload();
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{},{timeout:15000});
   await context.setOffline(true);

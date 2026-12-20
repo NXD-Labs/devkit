@@ -113,6 +113,7 @@ export class SettingsComponent {
       <a routerLink="/settings">{{ state.t('Abrir configuración','Open settings') }}</a>
       <h2>{{ state.t('Conexión a Internet','Internet connection') }}</h2>
       <p>{{ state.t('El navegador descarga y puede almacenar en caché los recursos estáticos de DevKit. Abrir un enlace externo solicita su destino. DevKit no incluye telemetría ni publicidad.', 'Your browser downloads and may cache DevKit static assets. Opening an external link requests its destination. DevKit includes no telemetry or advertising.') }}</p>
+      <p>{{ state.t('Mantén DevKit abierto con conexión hasta que el indicador de la barra lateral muestre «Disponible sin conexión».', 'Keep DevKit open while online until the sidebar displays “Ready offline”.') }}</p>
       <p>{{ state.t('El cliente REST transmite la petición al endpoint indicado al pulsar Enviar. Las demás herramientas procesan sus entradas localmente. Los archivos que exportes son copias explícitas.', 'The REST client transmits the request to the selected endpoint when you press Send. Other tools process inputs locally. Exported files are explicit copies.') }}</p>
     </article>
   `,

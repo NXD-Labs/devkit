@@ -1,7 +1,7 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { SwUpdate } from '@angular/service-worker';
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, NgZone, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -73,8 +73,11 @@ export class AppComponent {
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
   private readonly updates = inject(SwUpdate);
+  private readonly zone = inject(NgZone);
   readonly updateAvailable = signal(false);
   readonly installPrompt = signal<(Event & { prompt(): Promise<unknown> }) | null>(null);
+  readonly offlineStatus = signal<'unavailable' | 'preparing' | 'ready' | 'offline'>('unavailable');
+  private offlineRevision = 0;
   readonly categories = availableCategories;
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
@@ -111,6 +114,7 @@ export class AppComponent {
 
   constructor() {
     if (this.updates.isEnabled) this.updates.versionUpdates.subscribe(event => { if (event.type === 'VERSION_READY') this.updateAvailable.set(true); });
+    this.monitorOffline();
     effect(() => {
       document.title = this.path() === '/'
         ? this.state.t('DevKit | Herramientas de desarrollo', 'DevKit | Developer tools')
@@ -134,6 +138,36 @@ export class AppComponent {
   onInstallPrompt(event: Event) { if ('prompt' in event && typeof event.prompt === 'function') { event.preventDefault(); this.installPrompt.set(event as Event & { prompt(): Promise<unknown> }); } }
   async install() { const event = this.installPrompt(); if (event) { this.installPrompt.set(null); await event.prompt(); } }
   reload() { location.reload(); }
+
+  @HostListener('window:online')
+  monitorOffline() {
+    if (!this.updates.isEnabled || !('caches' in window) || this.offlineStatus() === 'ready') return;
+    const revision = ++this.offlineRevision;
+    if (!navigator.onLine) { this.offlineStatus.set('offline'); return; }
+    this.offlineStatus.set('preparing');
+    this.zone.runOutsideAngular(async () => {
+      try {
+        await navigator.serviceWorker.ready;
+        const response = await fetch(new URL('ngsw.json', document.baseURI), { cache: 'no-store' });
+        if (!response.ok) throw Error();
+        const manifest = await response.json() as { assetGroups: { installMode: string; urls: string[] }[] };
+        let missing = manifest.assetGroups.filter(group => group.installMode === 'prefetch').flatMap(group => group.urls);
+        if (!missing.length) throw Error();
+        while (revision === this.offlineRevision) {
+          const cached = await Promise.all(missing.map(path => caches.match(new URL(path, location.origin).href)));
+          missing = missing.filter((_,index) => !cached[index]);
+          if (!missing.length) { this.offlineStatus.set('ready'); return; }
+          await new Promise(resolve => setTimeout(resolve,2000));
+        }
+      } catch { if (revision === this.offlineRevision) this.offlineStatus.set(navigator.onLine ? 'unavailable' : 'offline'); }
+    });
+  }
+
+  @HostListener('window:offline')
+  markOffline() {
+    this.offlineRevision++;
+    if (this.offlineStatus() !== 'ready') this.offlineStatus.set('offline');
+  }
 
   openMobile() {
     this.mobileOpen.set(true);

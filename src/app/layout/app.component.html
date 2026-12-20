@@ -48,8 +48,8 @@
       </a>
     </nav>
 
-    <a class="local-status" routerLink="/privacy" [title]="state.t('Procesamiento local','Local processing')" (click)="closeMobile()">
-      <span class="local-dot"></span><span>{{ state.t('Procesamiento local','Local processing') }}&ngsp;<small>{{ state.t('Privacidad de DevKit','DevKit privacy') }}</small></span>
+    <a class="local-status" [attr.data-offline]="offlineStatus()" routerLink="/privacy" [title]="state.t('Procesamiento local','Local processing')" (click)="closeMobile()">
+      <span class="local-dot"></span><span>{{ state.t('Procesamiento local','Local processing') }}&ngsp;<small>{{ offlineStatus() === 'ready' ? state.t('Disponible sin conexión','Ready offline') : offlineStatus() === 'preparing' ? state.t('Preparando uso sin conexión…','Preparing offline use…') : offlineStatus() === 'offline' ? state.t('Sin conexión','Offline') : state.t('Privacidad de DevKit','DevKit privacy') }}</small></span>
       <dk-icon name="chevron-right" />
     </a>
   </aside>
