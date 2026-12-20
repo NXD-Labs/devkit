@@ -6,6 +6,9 @@
 - Acceso rápido a favoritos y recientes, búsqueda con recuperación de filtros y navegación por teclado más accesible.
 - Diseño adaptable para pantallas pequeñas, títulos por página y metadatos de compartición.
 - Mejoras en las descargas, el selector de color y las rutas de categorías inexistentes.
+- JSON Schema, YAML, TOML, Cron, utilidades de texto, archivos y HMAC, SQL, SQLite, OpenAPI y REST. QR avanzado con lectura de imágenes.
+- Editor avanzado opcional, preferencias de vista y panel, transferencias de resultados y Workflows locales configurables.
+- PWA instalable con caché de recursos estáticos y páginas descriptivas por herramienta con sitemap.
 
 ## 0.1.0
 

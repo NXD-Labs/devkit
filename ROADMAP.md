@@ -1,9 +1,9 @@
 # Roadmap
 
-1. **MVP.** Registro y contratos tipados, dashboard y búsqueda bilingüe, favoritos y preferencias, editores compartidos y 19 utilidades. Pruebas deterministas, Playwright y GitHub Pages.
-2. **Developer Pro.** Monaco, PWA y estrategia de caché de recursos, cliente REST con CORS, generadores de configuración y criptografía avanzada.
-3. **Data Tools.** SQL por dialectos, SQLite WASM en un worker, conversiones, exploración y gráficos de datos.
-4. **Workflows.** Puerto de ejecución sobre contratos de tipo, edición de pasos, cancelación, resultados en memoria y configuración importable.
+1. **MVP.** Registro y contratos tipados, dashboard y búsqueda bilingüe, favoritos y preferencias, 34 utilidades. Pruebas deterministas, Playwright y GitHub Pages.
+2. **Developer Pro.** Implementados CodeMirror, PWA, cliente REST con CORS, generadores de configuración, HMAC y QR avanzado.
+3. **Data Tools.** Implementados SQL por dialectos, SQLite WASM en un worker y conversiones. Futuro: exploración visual y gráficos de datos.
+4. **Workflows.** Implementados pasos configurables, compatibilidad de formatos, cancelación, resultados en memoria e importación/exportación de definiciones. Futuro: edición visual más avanzada.
 5. **Consolidación.** Catálogo restante, auditorías de privacidad y accesibilidad, rendimiento y versión 1.0.
 
 ## Decisiones técnicas

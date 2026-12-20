@@ -98,3 +98,17 @@ Las pruebas de axe cubren reglas automatizables. Quedan fuera de esta medición 
 | 6 | Cobertura y SEO | Añadir pruebas parametrizadas de herramientas, dispositivos físicos, lectores de pantalla e informes de rendimiento. A medio plazo, valorar páginas indexables por herramienta compatibles con GitHub Pages. |
 
 Para priorizar valor con bajo coste, las próximas incorporaciones serían el validador JSON Schema, las utilidades de texto y la acción para enviar resultados a otra herramienta. Una alternativa de texto para probar en la cabecera de inicio es «Tus herramientas de desarrollo, en un solo lugar», acompañada de «Formatea JSON, convierte datos y depura código desde tu navegador». La llamada a la acción «Explorar herramientas» ya orienta correctamente al usuario.
+
+## Segunda fase de implementación
+
+El catálogo se amplió a 34 herramientas. Se incorporaron JSON Schema (draft 7 y 2020-12), YAML y TOML a JSON, analizador y generador cron, conversión, estadísticas y deduplicación de texto, verificación de archivos, HMAC, SQL, exploración OpenAPI, lector QR, SQLite y cliente REST. El generador QR admite modos de texto, Wi-Fi y contacto, corrección de errores y tamaños PNG de 256 a 2048 píxeles.
+
+Se incorporaron preferencias de catálogo y panel, historial de comandos por identificador, CodeMirror bajo demanda, transferencias de texto entre herramientas y Workflows de hasta diez pasos. Las definiciones se pueden importar y exportar. La ejecución y sus resultados permanecen en memoria con cancelación en los pasos que utilizan trabajadores o servicios abortables.
+
+La aplicación de producción incluye el service worker de Angular con caché de recursos estáticos y páginas descriptivas ES por herramienta con sitemap. Son vías de acceso a la aplicación a través de sus rutas hash. No se presupone que los buscadores ya las hayan indexado. [Configuración del service worker de Angular](https://angular.dev/ecosystem/service-workers/config).
+
+REST es la única herramienta que efectúa una petición al destino indicado. La solicitud requiere la acción de enviar. Usa CORS, omite credenciales automáticas y bloquea redirecciones. [MDN, Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch).
+
+JSON Schema usa instancias distintas de Ajv para draft 7 y 2020-12. Las referencias externas no se descargan y `format` se trata como anotación. [Ajv, versiones de JSON Schema](https://ajv.js.org/json-schema.html).
+
+La revisión de la segunda fase cubrió 183 escenarios de ruta, viewport e idioma. Los ejemplos de las 31 herramientas locales que admiten ejecución automática funcionaron en cuatro configuraciones. Las otras tres herramientas se comprobaron con archivos reales de prueba o un endpoint HTTP local. No se detectaron infracciones automatizadas de axe, errores JavaScript, desbordamientos ni peticiones externas durante la auditoría de rutas. El editor avanzado se revisó en ambos temas y el arranque sin conexión verificó incluso SQLite WASM. Pasaron 16 pruebas unitarias y 16 pruebas de navegador. La compilación de producción quedó en 495,47 kB de recursos iniciales (132,01 kB de transferencia estimada comprimida).
