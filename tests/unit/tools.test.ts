@@ -8,6 +8,12 @@ import { convertNumberBase, convertTimestamp, decodeBase64, encodeBase64 } from 
 import { loadTool } from '../../src/app/tools/load-tool';
 import { calculateIpv4, inspectUrl } from '../../src/app/tools/networking';
 import { generatePassword, generateUuid, hashText, inspectJwt } from '../../src/app/tools/security';
+import { validateSchema } from '../../src/app/tools/schema-operations';
+import { structuredTools } from '../../src/app/tools/structured';
+import { inspectCron, textCase, textStatistics, uniqueLines, formatSql } from '../../src/app/tools/advanced-development';
+import { exploreOpenApi } from '../../src/app/tools/api';
+import { generateHmac } from '../../src/app/tools/security';
+import { qrContent } from '../../src/app/tools/encoding';
 
 test('catalog resolves every definition and supports bilingual partial search', async () => {
   assert.equal(new Set(tools.map(tool => tool.route)).size, tools.length);
@@ -74,6 +80,28 @@ test('JSON retains original numeric lexemes and rejects invalid grammar', () => 
     assert.throws(() => parseJson(input), /Invalid JSON/);
   }
   assert.throws(() => parseJson('{\n  "x":\n}'), /Line 3, column 1/);
+});
+
+test('advanced schema and document converters handle local validation and large integers', async () => {
+  assert.equal(validateSchema('{"x":1}', '{"type":"object","properties":{"x":{"type":"integer"}}}', '7').valid, true);
+  assert.equal(validateSchema('"x"', '{"type":"number"}', '2020').errors[0].keyword, 'type');
+  assert.throws(() => validateSchema('1', '{"$ref":"https://example.com/schema"}', '7'));
+  const request = (input: string) => ({input, secondary:'', options:{}});
+  assert.deepEqual(JSON.parse((await structuredTools['yaml-json'].run(request('a: 9007199254740993'), new AbortController().signal)).text), {a:'9007199254740993'});
+  assert.deepEqual(JSON.parse((await structuredTools['toml-json'].run(request('a = 9007199254740993'), new AbortController().signal)).text), {a:'9007199254740993'});
+});
+
+test('cron, text, SQL, HMAC and QR content operations are deterministic', async () => {
+  const schedule = await inspectCron('0 9 * * 1-5','Europe/Madrid','2026-01-02T10:00:00Z');
+  assert.equal(schedule.next[0].utc, '2026-01-05T08:00:00.000Z');
+  assert.equal(textCase('DevKit HTTP API','snake'),'dev_kit_http_api');
+  assert.deepEqual(textStatistics('😀\nhi'),{characters:4,utf16Units:5,words:1,lines:2,bytes:7});
+  assert.equal(uniqueLines('A\na\nB',true),'A\nB');
+  assert.match(await formatSql("select 'a  b' -- comment\nfrom t",'sql',true), /'a  b'.*-- comment\n/);
+  assert.equal(await generateHmac('The quick brown fox jumps over the lazy dog','key','SHA-256','hex'),'f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8');
+  assert.match(qrContent('{"ssid":"a;b","password":"x"}','wifi'), /S:a\\;b/);
+  assert.match(qrContent('{"name":"DevKit","email":"a@example.com"}','vcard'), /EMAIL:a@example.com/);
+  assert.equal(JSON.parse(exploreOpenApi('openapi: 3.0.0\npaths:\n  /health:\n    get:\n      summary: Health','health')).operations[0].method,'GET');
 });
 
 test('Base64 and Base64URL preserve characters and reject invalid bytes', () => {

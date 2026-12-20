@@ -42,14 +42,25 @@ export function generatePassword(length: number, symbols: boolean): string {
   return password;
 }
 
-export async function hashText(input: string, algorithm: string): Promise<string> {
-  const bytes = new TextEncoder().encode(input);
+export async function hashBytes(bytes: Uint8Array<ArrayBuffer>, algorithm: string): Promise<string> {
   if (algorithm === 'MD5') {
     const { md5 } = await import('@noble/hashes/legacy.js');
     return toHex(md5(bytes));
   }
   if (!['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'].includes(algorithm)) throw new Error('Invalid algorithm');
   return toHex(new Uint8Array(await crypto.subtle.digest(algorithm, bytes)));
+}
+
+export function hashText(input: string, algorithm: string): Promise<string> {
+  return hashBytes(new TextEncoder().encode(input), algorithm);
+}
+
+export async function generateHmac(input: string, secret: string, algorithm: string, encoding: string): Promise<string> {
+  if (!secret || !['SHA-256','SHA-384','SHA-512'].includes(algorithm)) throw new ToolError(['Introduce una clave y un algoritmo válidos.', 'Enter a valid key and algorithm.']);
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: algorithm }, false, ['sign']);
+  const bytes = new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(input)));
+  return encoding === 'base64' ? btoa(String.fromCharCode(...bytes)) : toHex(bytes);
 }
 
 export function inspectJwt(input: string) {
@@ -69,6 +80,22 @@ export function inspectJwt(input: string) {
 const jwtError = () => new ToolError(['Introduce un JWT compacto de tres segmentos válido.', 'Enter a valid three-segment compact JWT.']);
 
 export const securityTools: Record<string, ToolDefinition> = {
+  'file-hash': {
+    example: '', inputLabel: ['Hash esperado (opcional)', 'Expected hash (optional)'], file: { label: ['Archivo binario','Binary file'], maxBytes: 32*1024*1024, required: true }, filename: 'file-hash.json', action: ['Verificar archivo','Verify file'],
+    options: [choice('algorithm',['Algoritmo','Algorithm'],'SHA-256',['SHA-256','SHA-384','SHA-512','SHA-1','MD5'].map(name=>[name,[name,name]]))],
+    note: ['Calcula el hash de los bytes del archivo sin convertirlos a texto. Límite de 32 MiB.', 'Hashes file bytes without decoding them as text. Limit of 32 MiB.'],
+    run: async ({ input, file, options }) => {
+      if (!file || file.size > 32*1024*1024) throw new ToolError(['Selecciona un archivo de hasta 32 MiB.', 'Select a file up to 32 MiB.']);
+      const digest = await hashBytes(new Uint8Array(await file.arrayBuffer()), options['algorithm']);
+      const expected = input.trim().toLowerCase();
+      if (expected && (!/^[\da-f]+$/.test(expected) || expected.length !== digest.length)) throw new ToolError(['El hash esperado no tiene el formato del algoritmo seleccionado.', 'Expected hash does not match the selected algorithm format.']);
+      return result(json({ algorithm: options['algorithm'], bytes: file.size, digest, matches: expected ? digest === expected : null }));
+    },
+  },
+  hmac: { example: 'DevKit', exampleSecondary: 'demo-key', inputLabel: ['Mensaje','Message'], secondaryLabel: ['Clave secreta','Secret key'], filename: 'hmac.txt', action: ['Calcular HMAC','Calculate HMAC'],
+    options: [choice('algorithm',['Algoritmo','Algorithm'],'SHA-256',['SHA-256','SHA-384','SHA-512'].map(name=>[name,[name,name]])), choice('encoding',['Salida','Output'],'hex',[['hex',['HEX','HEX']],['base64',['Base64','Base64']]])],
+    note: ['El mensaje y la clave son UTF-8 y permanecen en la memoria del navegador.', 'Message and key are UTF-8 and stay in browser memory.'],
+    run: async ({ input, secondary, options }) => result(await generateHmac(input, secondary, options['algorithm'], options['encoding'])) },
   uuid: {
     example: '', action: ['Generar UUID', 'Generate UUID'], filename: 'uuid.txt',
     options: [choice('version', ['Versión', 'Version'], '4', [

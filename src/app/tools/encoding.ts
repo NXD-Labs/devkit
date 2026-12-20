@@ -53,6 +53,27 @@ export function parseWebUrl(input: string): URL {
   return url;
 }
 
+export function qrContent(input: string, mode: string) {
+  if (mode === 'url' || !mode) return parseWebUrl(input).href;
+  if (mode === 'text' && input) return input;
+  try {
+    const data = JSON.parse(input);
+    if (mode === 'wifi') {
+      const { ssid, password = '', type = 'WPA', hidden = false } = data;
+      if (typeof ssid !== 'string' || !ssid || typeof password !== 'string' || !['WPA','WEP','nopass'].includes(type) || typeof hidden !== 'boolean') throw Error();
+      const escape = (value: string) => value.replace(/([\\;,:\"])/g, '\\$1');
+      return `WIFI:T:${type};S:${escape(ssid)};P:${escape(password)};H:${hidden};;`;
+    }
+    if (mode === 'vcard') {
+      const { name, phone = '', email = '', organization = '' } = data;
+      if (!name || [name,phone,email,organization].some(value => typeof value !== 'string')) throw Error();
+      const escape = (value: string) => value.replace(/\\/g,'\\\\').replace(/\r\n|\r|\n/g,'\\n').replace(/([;,])/g,'\\$1');
+      return ['BEGIN:VCARD','VERSION:3.0',`FN:${escape(name)}`, `N:${escape(name)};;;;`, phone && `TEL:${escape(phone)}`, email && `EMAIL:${escape(email)}`, organization && `ORG:${escape(organization)}`,'END:VCARD'].filter(Boolean).join('\r\n');
+    }
+  } catch { /* Localized validation below. */ }
+  throw new ToolError(['Contenido QR no válido para el modo elegido.', 'Invalid QR content for the selected mode.']);
+}
+
 export function convertNumberBase(input: string, requestedBase: string) {
   const match = /^([+-]?)(\S+)$/.exec(input.trim());
   const invalid = () => new ToolError(['Introduce un entero válido (hasta 4096 dígitos) para la base elegida.',
@@ -113,21 +134,27 @@ export const encodingTools: Record<string, ToolDefinition> = {
   qr: {
     example: 'https://example.com/', filename: 'codigo-qr.svg',
     inputLabel: ['Enlace', 'Link'], action: ['Generar QR', 'Generate QR'],
-    note: ['Pega un enlace que empiece por https:// o http://. Puedes escanear el resultado o descargarlo como SVG o PNG.',
-      'Paste a link starting with https:// or http://. You can scan the result or download it as SVG or PNG.'],
-    run: ({ input }) => {
-      const url = parseWebUrl(input);
+    options: [choice('mode',['Contenido','Content'],'url',[['url',['Enlace','Link']],['text',['Texto','Text']],['wifi',['Wi-Fi','Wi-Fi']],['vcard',['Contacto vCard','vCard contact']]]),
+      choice('ecc',['Corrección de errores','Error correction'],'M',[['L',['L (7%)','L (7%)']],['M',['M (15%)','M (15%)']],['Q',['Q (25%)','Q (25%)']],['H',['H (30%)','H (30%)']]]),
+      choice('size',['Tamaño PNG','PNG size'],'1024',['256','512','1024','2048'].map(size=>[size,[size+' px',size+' px']]))],
+    note: ['Admite HTTP(S), texto, Wi-Fi (JSON con ssid, password, type y hidden) y contacto (JSON con name, phone, email y organization). Descarga SVG o PNG.',
+      'Supports HTTP(S), text, Wi-Fi (JSON with ssid, password, type and hidden) and contact (JSON with name, phone, email and organization). Download SVG or PNG.'],
+    run: ({ input, options }) => {
+      const content = qrContent(input, options['mode']);
+      const ecc = options['ecc'] || 'M';
+      const pngSize = Number(options['size'] || '1024');
+      if (!['L','M','Q','H'].includes(ecc) || ![256,512,1024,2048].includes(pngSize)) throw new ToolError(['Configuración QR no válida.', 'Invalid QR configuration.']);
       try {
         let qrModules: boolean[][] | undefined;
-        const text = renderSVG(url.href, {
-          ecc: 'M', border: 4, pixelSize: 1,
+        const text = renderSVG(content, {
+          ecc: ecc as 'L'|'M'|'Q'|'H', border: 4, pixelSize: 1,
           onEncoded: qr => { qrModules = qr.data; },
         });
-        return { text, qrModules };
+        return { text, qrModules, pngSize };
       } catch (error) {
         if (!(error instanceof RangeError) || error.message !== 'Data too long') throw error;
-        throw new ToolError(['El enlace es demasiado largo para generar un código QR.',
-          'The link is too long to generate a QR code.']);
+        throw new ToolError(['El contenido es demasiado largo para generar un código QR.',
+          'The content is too long to generate a QR code.']);
       }
     },
   },

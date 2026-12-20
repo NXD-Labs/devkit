@@ -89,7 +89,7 @@ export const tools = [
     ['Convierte enteros entre binario, octal, decimal y hexadecimal sin perder precisión.', 'Convert integers between binary, octal, decimal and hexadecimal without losing precision.'],
     'binary decimal octal hexadecimal radix base2 base8 base10 base16 binario conversor bigint number', 'text', 'json'),
   tool('qr', 'encoding', 'qr-code', ['Generador de códigos QR', 'QR Code Generator'],
-    ['Crea un código QR escaneable a partir de un enlace.', 'Create a scannable QR code from a link.'],
+    ['Crea códigos QR de enlaces, texto, Wi-Fi y contactos.', 'Create QR codes for links, text, Wi-Fi and contacts.'],
     'qrcode url enlace link http https svg', 'text', 'svg'),
   tool('password', 'security', 'key-round', ['Generador de contraseñas', 'Password Generator'],
     ['Genera contraseñas con aleatoriedad criptográfica.', 'Generate passwords using cryptographic randomness.'],
@@ -103,12 +103,46 @@ export const tools = [
   tool('color', 'design', 'palette', ['Conversor de colores', 'Color Converter'],
     ['Convierte entre HEX, RGB, RGBA, HSL y HSV.', 'Convert between HEX, RGB, RGBA, HSL and HSV.'],
     'colour picker hexadecimal contraste css design rgba hsva diseño', 'text', 'report'),
+  tool('json-schema', 'data-formats', 'file-check', ['Validador JSON Schema', 'JSON Schema Validator'],
+    ['Valida datos JSON contra un esquema y localiza errores.', 'Validate JSON data against a schema and locate errors.'], 'ajv schema draft 07 2020 validation', 'json', 'report'),
+  tool('yaml-json', 'data-formats', 'file-text', ['Conversor YAML a JSON', 'YAML to JSON Converter'],
+    ['Valida y convierte documentos YAML a JSON.', 'Validate and convert YAML documents to JSON.'], 'yaml yml config conversion', 'text', 'json'),
+  tool('toml-json', 'data-formats', 'file-text', ['Conversor TOML a JSON', 'TOML to JSON Converter'],
+    ['Convierte configuraciones TOML en JSON.', 'Convert TOML configuration to JSON.'], 'toml config conversion', 'text', 'json'),
+  tool('cron', 'development', 'clock-3', ['Inspector Cron', 'Cron Inspector'],
+    ['Interpreta expresiones cron y calcula sus siguientes ejecuciones.', 'Interpret cron expressions and calculate upcoming runs.'], 'cron schedule timezone scheduled job horario calendario', 'text', 'json'),
+  tool('cron-build', 'development', 'clock-3', ['Generador Cron', 'Cron Generator'],
+    ['Construye expresiones cron con campos configurables.', 'Build cron expressions using configurable fields.'], 'cron builder schedule calendario', 'none'),
+  tool('text-case', 'development', 'code-xml', ['Conversor de texto', 'Text Case Converter'],
+    ['Convierte texto entre mayúsculas, camelCase, snake_case y otros estilos.', 'Convert text between uppercase, camelCase, snake_case and other styles.'], 'case uppercase lowercase pascal kebab snake camel texto'),
+  tool('text-stats', 'development', 'file-text', ['Contador de texto', 'Text Statistics'],
+    ['Cuenta caracteres, palabras, líneas y bytes UTF-8.', 'Count characters, words, lines and UTF-8 bytes.'], 'word count character byte line caracteres palabras tamaño', 'text', 'json'),
+  tool('text-unique', 'development', 'file-text', ['Eliminar líneas duplicadas', 'Remove Duplicate Lines'],
+    ['Elimina líneas repetidas conservando su orden.', 'Remove repeated lines while preserving their order.'], 'deduplicate unique distinct texto duplicado'),
+  tool('file-hash', 'security', 'hash', ['Verificador de archivos', 'File Hash Verifier'],
+    ['Calcula y compara el hash de un archivo binario.', 'Calculate and compare a binary file hash.'], 'checksum sha256 file hash archivo integridad', 'text', 'report', true),
+  { ...tool('hmac', 'security', 'key-round', ['Generador HMAC', 'HMAC Generator'],
+    ['Calcula HMAC con una clave local y SHA-2.', 'Calculate HMAC with a local key and SHA-2.'], 'hmac message authentication sha key firma', 'text', 'text', true), workflow: false },
+  tool('sql-format', 'databases', 'database', ['Formateador SQL', 'SQL Formatter'],
+    ['Formatea y compacta SQL por dialecto.', 'Format and compact SQL by dialect.'], 'sql postgres mysql sqlite tsql pretty minify'),
+  tool('openapi', 'api-client', 'file-text', ['Explorador OpenAPI', 'OpenAPI Explorer'],
+    ['Examina operaciones y parámetros de una especificación OpenAPI.', 'Explore operations and parameters in an OpenAPI specification.'], 'swagger api rest endpoints yaml json', 'text', 'json'),
+  tool('qr-reader', 'encoding', 'qr-code', ['Lector de códigos QR', 'QR Code Reader'],
+    ['Lee un código QR de una imagen local.', 'Read a QR code from a local image.'], 'qr scan decode scanner image', 'none'),
+  { ...tool('sqlite', 'databases', 'database', ['Consola SQLite', 'SQLite Console'],
+    ['Ejecuta SQL en una base SQLite local e importa o exporta bases de datos.', 'Run SQL on a local SQLite database and import or export databases.'], 'sqlite wasm database query sql', 'text', 'json'), workflow: false },
+  { ...tool('rest', 'api-client', 'send', ['Cliente HTTP/REST', 'HTTP/REST Client'],
+    ['Envía peticiones HTTP configurables y examina las respuestas.', 'Send configurable HTTP requests and inspect responses.'], 'http rest post get api fetch curl request', 'text', 'json', true), workflow: false },
 ];
 
 export const availableCategories = categories.filter(category => tools.some(tool => tool.category === category.id));
 export const toolById = (id: string) => tools.find(tool => tool.id === id);
 export const categoryById = (id: string) => categories.find(category => category.id === id);
 export const localize = (language: Language, label: Localized) => label[language === 'es' ? 0 : 1];
+
+export function canTransfer(output: DataType, target: Tool): boolean {
+  return target.workflow && output !== 'svg' && output !== 'report' && (target.input === 'text' || target.input === output);
+}
 
 function normalize(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').trim();

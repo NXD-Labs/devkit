@@ -18,7 +18,9 @@
               { "glob": "LICENSE", "input": "node_modules/lucide-static", "output": "licenses/lucide" },
               { "glob": "LICENSE", "input": "node_modules/@fontsource-variable/inter", "output": "licenses/inter" },
               { "glob": "LICENSE", "input": "node_modules/@fontsource-variable/jetbrains-mono", "output": "licenses/jetbrains-mono" },
-              { "glob": "LICENSE", "input": "node_modules/uqr", "output": "licenses/uqr" }
+              { "glob": "LICENSE", "input": "node_modules/uqr", "output": "licenses/uqr" },
+              { "glob": "sql-wasm-browser.wasm", "input": "node_modules/sql.js/dist", "output": "sqlite" },
+              { "glob": "LICENSE", "input": "node_modules/sql.js", "output": "licenses/sql.js" }
             ],
             "styles": ["src/styles.css"],
             "outputPath": "dist/devkit"

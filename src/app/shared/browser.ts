@@ -19,8 +19,7 @@ export function downloadBlob(blob: Blob, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export async function createQrPng(modules: boolean[][]): Promise<Blob> {
-  const size = 1024;
+export async function createQrPng(modules: boolean[][], size = 1024): Promise<Blob> {
   const scale = Math.floor(size / modules.length);
   const offset = Math.floor((size - modules.length * scale) / 2);
   const canvas = document.createElement('canvas');
