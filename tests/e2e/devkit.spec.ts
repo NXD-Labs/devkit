@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { readFile } from 'node:fs/promises';
 
 test('opens catalog, filters bilingually and uses keyboard palette', async ({ page }) => {
   await page.goto('./');
@@ -16,23 +17,58 @@ test('opens catalog, filters bilingually and uses keyboard palette', async ({ pa
   await expect(page.getByRole('heading', { name: 'Codificador Base64' })).toBeVisible();
 });
 
-test('finds the QR generator, previews and downloads an SVG, and validates links', async ({ page }) => {
+test('finds the QR generator, previews and downloads SVG and PNG, and validates links', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('searchbox', { name: 'Filtrar catálogo' }).fill('qr enlace');
   await page.getByRole('link', { name: /Generador de códigos QR/ }).click();
   const input = page.getByLabel('Enlace', { exact: true });
   const generate = page.getByRole('button', { name: 'Generar QR' });
   const preview = page.getByRole('img', { name: 'Código QR del enlace' });
+  const pngButton = page.getByRole('button', { name: 'Descargar PNG' });
+  await expect(pngButton).toBeDisabled();
   await input.fill('https://example.com/ruta?lang=es#inicio');
   await generate.click();
   await expect(preview).toBeVisible();
   await expect(preview).toHaveJSProperty('complete', true);
   expect(await preview.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Descargar resultado' }).click();
+  await page.getByRole('button', { name: 'Descargar SVG' }).click();
   expect((await download).suggestedFilename()).toBe('codigo-qr.svg');
+
+  const pngDownload = page.waitForEvent('download');
+  await pngButton.click();
+  const pngFile = await pngDownload;
+  expect(pngFile.suggestedFilename()).toBe('codigo-qr.png');
+  const png = await readFile(await pngFile.path());
+  expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+  expect(png.readUInt32BE(16)).toBe(1024);
+  expect(png.readUInt32BE(20)).toBe(1024);
+  const finderColors = await preview.evaluate(async (svg: HTMLImageElement, base64) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + base64;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = image.naturalWidth;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    const source = new DOMParser().parseFromString(decodeURIComponent(svg.src.split(',')[1]), 'image/svg+xml');
+    const modules = Number(source.documentElement.getAttribute('viewBox')!.split(' ')[2]);
+    const scale = Math.floor(canvas.width / modules);
+    const offset = Math.floor((canvas.width - modules * scale) / 2);
+    const pixel = (module: number) => offset + module * scale + Math.floor(scale / 2);
+    return [0, 4, 5, 6].map(module => Array.from(context.getImageData(pixel(module), pixel(module), 1, 1).data));
+  }, png.toString('base64'));
+  expect(finderColors).toEqual([
+    [255, 255, 255, 255], [0, 0, 0, 255], [255, 255, 255, 255], [0, 0, 0, 255],
+  ]);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(pngButton).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+
   await input.fill('javascript:alert(1)');
   await expect(preview).toHaveCount(0);
+  await expect(pngButton).toBeDisabled();
   await generate.click();
   await expect(page.getByRole('status')).toContainText('Introduce un enlace válido');
 });

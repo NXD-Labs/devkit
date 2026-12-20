@@ -12,6 +12,7 @@ export interface ToolResult {
   text: string;
   diff?: DiffPart[];
   color?: string;
+  qrModules?: boolean[][];
   status?: Localized;
 }
 export interface ToolDefinition {

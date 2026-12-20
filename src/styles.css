@@ -263,6 +263,7 @@ select { appearance: none; padding-right: 28px; background-image: url('data:imag
 .panel-header label, .panel-header span, .panel-header div { display: flex; align-items: center; gap: 6px; }
 .panel-header dk-icon { --icon-size: 15px; }
 .panel-header .icon-button { width: 33px; height: 33px; }
+.qr-panel-header, .qr-panel-header > div { flex-wrap: wrap; }
 .panel-divider { border-top: 1px solid var(--soft-edge); }
 .editor-panel textarea, .editor-output { font-size: var(--editor-size); line-height: 1.58; padding: 13px; min-height: 288px; color: var(--text); background: var(--bg); width: 100%; border: 0; resize: none; tab-size: 2; }
 .editor-panel textarea:focus-visible { outline-offset: -3px; }

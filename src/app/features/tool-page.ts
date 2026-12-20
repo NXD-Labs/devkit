@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { combineLatest, map } from 'rxjs';
 import { categoryById, Localized, Tool, toolById, tools } from '../core/catalog';
 import { AppState } from '../core/state';
-import { downloadText, maxFileBytes, readTextFile } from '../shared/browser';
+import { createQrPng, downloadBlob, downloadText, maxFileBytes, readTextFile } from '../shared/browser';
 import { IconComponent } from '../shared/icon';
 import { ToolDefinition, ToolError, ToolResult } from '../tools/contracts';
 import { loadTool } from '../tools/load-tool';
@@ -185,6 +185,19 @@ export class ToolPageComponent {
     const filename = this.definition()?.filename;
     if (output && filename) {
       downloadText(output.text, filename, this.tool()?.output === 'svg' ? 'image/svg+xml;charset=utf-8' : undefined);
+    }
+  }
+
+  async downloadPng() {
+    const output = this.output();
+    if (!output?.qrModules) return;
+    this.error.set(null);
+    try {
+      downloadBlob(await createQrPng(output.qrModules), 'codigo-qr.png');
+    } catch {
+      if (this.output() === output) {
+        this.error.set(['No se pudo descargar el código QR en PNG.', 'Could not download the QR code as PNG.']);
+      }
     }
   }
 

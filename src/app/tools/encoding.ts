@@ -72,8 +72,8 @@ export const encodingTools: Record<string, ToolDefinition> = {
   qr: {
     example: 'https://example.com/', filename: 'codigo-qr.svg',
     inputLabel: ['Enlace', 'Link'], action: ['Generar QR', 'Generate QR'],
-    note: ['Pega un enlace que empiece por https:// o http://. Puedes escanear el resultado o descargarlo como SVG.',
-      'Paste a link starting with https:// or http://. You can scan the result or download it as an SVG.'],
+    note: ['Pega un enlace que empiece por https:// o http://. Puedes escanear el resultado o descargarlo como SVG o PNG.',
+      'Paste a link starting with https:// or http://. You can scan the result or download it as SVG or PNG.'],
     run: ({ input }) => {
       const link = input.trim();
       const url = /^https?:\/\/[^/\\\s]/i.test(link) ? URL.parse(link) : null;
@@ -82,7 +82,12 @@ export const encodingTools: Record<string, ToolDefinition> = {
           'Enter a valid link starting with https:// or http://.']);
       }
       try {
-        return result(renderSVG(url.href, { ecc: 'M', border: 4, pixelSize: 1 }));
+        let qrModules: boolean[][] | undefined;
+        const text = renderSVG(url.href, {
+          ecc: 'M', border: 4, pixelSize: 1,
+          onEncoded: qr => { qrModules = qr.data; },
+        });
+        return { text, qrModules };
       } catch (error) {
         if (!(error instanceof RangeError) || error.message !== 'Data too long') throw error;
         throw new ToolError(['El enlace es demasiado largo para generar un código QR.',
