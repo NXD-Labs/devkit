@@ -1,13 +1,16 @@
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tools } from '../../src/app/core/catalog';
 
 test('opens catalog, filters bilingually and uses keyboard palette', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Tu kit de desarrollo.' })).toBeVisible();
-  await expect(page.locator('.tool-card')).toHaveCount(19);
+  await expect(page.locator('.tool-card')).toHaveCount(34);
   await page.getByRole('searchbox', { name: 'Filtrar catálogo' }).fill('JSON validator');
-  await expect(page.locator('.tool-card')).toHaveCount(1);
+  await expect(page.locator('.tool-card')).toHaveCount(2);
+  await expect(page.getByRole('heading',{name:'Validador JSON',exact:true})).toBeVisible();
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Paleta de comandos' });
   await expect(dialog).toBeVisible();
@@ -28,7 +31,12 @@ test('catalog recovers empty filters and missing categories, and mobile navigati
   await expect(page.locator('.tool-card')).toHaveCount(0);
   await page.getByRole('button', { name: 'Limpiar filtros' }).click();
   await expect(filter).toHaveValue('');
-  await expect(page.locator('.tool-card')).toHaveCount(19);
+  await expect(page.locator('.tool-card')).toHaveCount(34);
+  await page.getByRole('combobox',{name:'Vista',exact:true}).selectOption('compact');
+  await expect(page.locator('.compact-grid')).toBeVisible();
+  await page.getByRole('combobox',{name:'Vista',exact:true}).selectOption('categories');
+  await expect(page.locator('.catalog-group-title')).toHaveCount(8);
+  await page.getByRole('combobox',{name:'Vista',exact:true}).selectOption('grid');
   await page.goto('./#/category/desconocida');
   await expect(page.getByRole('heading', { name: 'Categoría no disponible' })).toBeVisible();
   await expect(page.locator('.tool-card')).toHaveCount(0);
@@ -120,6 +128,116 @@ test('finds the QR generator, previews and downloads SVG and PNG, and validates 
   await expect(pngButton).toBeDisabled();
   await generate.click();
   await expect(page.getByRole('status')).toContainText('Introduce un enlace válido');
+  await page.goto('./#/tool/qr-reader');
+  await page.locator('input[type=file]').setInputFiles({ name: 'qr.png', mimeType:'image/png', buffer:png });
+  await page.getByRole('button',{name:'Leer QR'}).click();
+  await expect(page.locator('.editor-output')).toHaveText('https://example.com/ruta?lang=es#inicio');
+});
+
+test('schema and SQLite workers validate, query and export locally', async ({page}) => {
+  await page.goto('./#/tool/json-schema?example=1');
+  await expect(page.locator('.editor-output')).toContainText('"valid": true');
+  await page.goto('./#/tool/sqlite?example=1');
+  await expect(page.locator('.editor-output')).toContainText('DevKit',{timeout:15000});
+  const pending=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Base de datos'}).click();
+  const file=await pending;
+  expect(file.suggestedFilename()).toBe('devkit.sqlite');
+  const bytes=await readFile(await file.path());
+  expect(bytes.subarray(0,16).toString()).toBe('SQLite format 3\0');
+  await page.goto('./#/tool/sqlite');
+  await page.getByLabel('Consulta SQL',{exact:true}).fill('SELECT * FROM data;');
+  await page.locator('input[type=file]').first().setInputFiles({name:'data.csv',mimeType:'text/csv',buffer:Buffer.from('id,name\n001,Ana')});
+  await page.getByRole('button',{name:'Ejecutar SQL'}).click();
+  await expect(page.locator('.editor-output')).toContainText('"001"',{timeout:15000});
+});
+
+test('file hashing and REST explicit request work', async ({page}) => {
+  await page.goto('./#/tool/file-hash');
+  await page.getByLabel('Hash esperado (opcional)',{exact:true}).fill('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  await page.locator('input[type=file]').first().setInputFiles({name:'file.bin',mimeType:'application/octet-stream',buffer:Buffer.from('abc')});
+  await page.getByRole('button',{name:'Verificar archivo'}).click();
+  await expect(page.locator('.editor-output')).toContainText('"matches": true');
+  let requests=0;
+  const server=createServer((_request,response)=>{requests++;response.writeHead(200,{'access-control-allow-origin':'*','content-type':'text/plain'});response.end('hello');});
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  try {
+    const address=server.address(); if (!address || typeof address==='string') throw Error('Missing fixture address');
+    await page.goto('./#/tool/rest?example=1');
+    await expect(page.locator('.editor-output')).toHaveCount(0);
+    expect(requests).toBe(0);
+    await page.getByLabel('URL de destino',{exact:true}).fill(`http://127.0.0.1:${address.port}/hello`);
+    await page.getByRole('button',{name:'Enviar petición'}).click();
+    await expect(page.locator('.editor-output')).toContainText('"status": 200');
+    await expect(page.locator('.editor-output')).toContainText('hello');
+    expect(requests).toBe(1);
+  } finally { server.closeAllConnections(); server.close(); }
+});
+
+test('workflows and in-memory result transfer run through normal UI', async ({page}) => {
+  await page.goto('./#/workflows');
+  await page.getByLabel('Entrada inicial').fill('hola');
+  await page.getByLabel('Añadir herramienta').selectOption('base64');
+  await page.getByRole('button',{name:'Añadir paso'}).click();
+  await page.getByLabel('Añadir herramienta').selectOption('base64');
+  await page.getByRole('button',{name:'Añadir paso'}).click();
+  await page.getByLabel('Operación').nth(1).selectOption('decode');
+  await page.getByRole('button',{name:'Ejecutar workflow'}).click();
+  await expect(page.locator('.workflow-output').last()).toHaveText('hola');
+  const definitionDownload=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Exportar definición'}).click();
+  const definition=await readFile(await (await definitionDownload).path());
+  await page.locator('input[type=file]').setInputFiles({name:'workflow.json',mimeType:'application/json',buffer:definition});
+  await expect(page.locator('.workflow-step')).toHaveCount(2);
+  await page.getByLabel('Entrada inicial').fill('mundo');
+  await page.getByRole('button',{name:'Ejecutar workflow'}).click();
+  await expect(page.locator('.workflow-output').last()).toHaveText('mundo');
+  await page.goto('./#/tool/base64');
+  await page.getByLabel('Entrada',{exact:true}).fill('hola');
+  await page.getByRole('button',{name:'Procesar',exact:true}).click();
+  await page.getByLabel('Enviar resultado a').selectOption('text-case');
+  await page.getByRole('button',{name:'Enviar',exact:true}).click();
+  await expect(page.getByLabel('Entrada',{exact:true})).toHaveValue('aG9sYQ==');
+});
+
+test('advanced editor synchronizes input and static tool pages are discoverable', async ({page}) => {
+  await page.goto('./tools/json-format/');
+  await expect(page.getByRole('heading',{name:'Formateador JSON'})).toBeVisible();
+  await page.getByRole('link',{name:'Abrir Formateador JSON'}).click();
+  await page.getByRole('button',{name:'Avanzado'}).click();
+  const editor=page.locator('.cm-content');
+  await expect(editor).toBeVisible();
+  await editor.fill('{"a":1}');
+  expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']).analyze()).violations).toEqual([]);
+  await page.getByRole('button',{name:'Procesar JSON'}).click();
+  await expect(page.locator('.editor-output')).toContainText('"a": 1');
+  await page.getByRole('button',{name:'Básico'}).click();
+  await expect(page.getByLabel('Entrada',{exact:true})).toHaveValue('{"a":1}');
+});
+
+test('installed app resources support offline local tools', async ({page,context}) => {
+  await page.goto('./');
+  await page.waitForFunction(async()=>Boolean((await navigator.serviceWorker.getRegistration())?.active),{},{timeout:20000});
+  await page.reload();
+  await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),{},{timeout:15000});
+  await context.setOffline(true);
+  try {
+    await page.goto('./#/tool/base64?example=1');
+    await expect(page.locator('.editor-output')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('.editor-output')).toBeVisible();
+    await page.goto('./#/tool/sqlite?example=1');
+    await expect(page.locator('.editor-output')).toContainText('DevKit',{timeout:15000});
+  } finally { await context.setOffline(false); }
+});
+
+test('every local example route produces its expected output', async ({page}) => {
+  test.setTimeout(120000);
+  for (const tool of tools.filter(item=>!['file-hash','qr-reader','rest'].includes(item.id))) {
+    await page.goto('./#'+tool.route+'?example=1');
+    await expect(page.getByRole('heading',{name:tool.name[0],exact:true})).toBeVisible();
+    await expect(page.locator('.workbench-footer [role=status]')).toHaveText(/Resultado disponible|JSON válido/,{timeout:15000});
+  }
 });
 
 test('formats JSON, validates bad input, imports and downloads text', async ({ page }) => {
