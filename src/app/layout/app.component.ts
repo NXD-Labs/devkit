@@ -1,5 +1,6 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
+import { SwUpdate } from '@angular/service-worker';
 import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, HostListener, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -71,6 +72,9 @@ export class AppComponent {
   readonly state = inject(AppState);
   private readonly router = inject(Router);
   private readonly dialog = inject(Dialog);
+  private readonly updates = inject(SwUpdate);
+  readonly updateAvailable = signal(false);
+  readonly installPrompt = signal<(Event & { prompt(): Promise<unknown> }) | null>(null);
   readonly categories = availableCategories;
   readonly collapsed = signal(false);
   readonly mobileOpen = signal(false);
@@ -106,6 +110,7 @@ export class AppComponent {
   });
 
   constructor() {
+    if (this.updates.isEnabled) this.updates.versionUpdates.subscribe(event => { if (event.type === 'VERSION_READY') this.updateAvailable.set(true); });
     effect(() => {
       document.title = this.path() === '/'
         ? this.state.t('DevKit | Herramientas de desarrollo', 'DevKit | Developer tools')
@@ -124,6 +129,11 @@ export class AppComponent {
       });
     });
   }
+
+  @HostListener('window:beforeinstallprompt', ['$event'])
+  onInstallPrompt(event: Event) { if ('prompt' in event && typeof event.prompt === 'function') { event.preventDefault(); this.installPrompt.set(event as Event & { prompt(): Promise<unknown> }); } }
+  async install() { const event = this.installPrompt(); if (event) { this.installPrompt.set(null); await event.prompt(); } }
+  reload() { location.reload(); }
 
   openMobile() {
     this.mobileOpen.set(true);

@@ -28,6 +28,8 @@
           "configurations": {
             "production": {
               "budgets": [{ "type": "initial", "maximumWarning": "600kB", "maximumError": "850kB" }],
+              "serviceWorker": "ngsw-config.json",
+              "allowedCommonJsDependencies": ["jsqr", "cron-parser", "sql.js", "luxon", "ajv", "ajv/dist/2020.js", "nearley"],
               "outputHashing": "all"
             },
             "development": { "optimization": false, "sourceMap": true }

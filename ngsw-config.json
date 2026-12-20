@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.html",
+  "assetGroups": [
+    {
+      "name": "devkit-app",
+      "installMode": "prefetch",
+      "updateMode": "prefetch",
+      "resources": { "files": ["/index.html", "/*.css", "/*.js", "/manifest.webmanifest", "/devkit.svg", "/icon-*.png", "/icons/*.svg", "/**/*.woff2", "/sqlite/*.wasm"] }
+    }
+  ],
+  "navigationUrls": ["/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**", "!/tools/**"]
+}

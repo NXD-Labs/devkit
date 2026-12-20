@@ -63,6 +63,8 @@
         <span>{{ location() }}</span>
       </div>
       <div class="top-actions">
+        @if (installPrompt()) { <button class="icon-button" type="button" (click)="install()" [attr.aria-label]="state.t('Instalar DevKit','Install DevKit')" [title]="state.t('Instalar DevKit','Install DevKit')"><dk-icon name="download" /></button> }
+        @if (updateAvailable()) { <button class="button small" type="button" (click)="reload()">{{ state.t('Actualizar','Update') }}</button> }
         <button type="button" class="global-search" (click)="openSearch()">
           <dk-icon name="search" /><span>{{ state.t('Buscar herramientas…','Search tools…') }}</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
