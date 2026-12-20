@@ -9,14 +9,15 @@ const port = Number(process.env.DEVKIT_PORT ?? 4200);
 const mime = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml',
-  '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain',
+  '.woff2': 'font/woff2', '.json': 'application/json', '.txt': 'text/plain', '.wasm': 'application/wasm', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.xml': 'application/xml',
 };
 
 createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://127.0.0.1').pathname);
     if (!pathname.startsWith(basePath)) throw new Error('Path outside the application');
-    const path = resolve(root, pathname.slice(basePath.length) || 'index.html');
+    const relative = pathname.slice(basePath.length);
+    const path = resolve(root, relative.endsWith('/') || !relative ? relative + 'index.html' : relative);
     if (!path.startsWith(root + sep) || !(await stat(path)).isFile()) throw new Error('File not found');
     response.setHeader('Content-Type', mime[extname(path)] ?? 'application/octet-stream');
     createReadStream(path).pipe(response);
