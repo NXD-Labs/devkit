@@ -14,14 +14,14 @@ DevKit reúne herramientas de desarrollo, datos, redes y criptografía en un esp
 
 | Categoría | Herramientas |
 | --- | --- |
-| JSON y datos | Formateador/minificador JSON y validador JSON |
-| Codificación | Base64/Base64URL, componentes URL, generador de códigos QR y timestamps Unix/ISO |
+| JSON y datos | Formateador/minificador JSON, validador JSON y conversiones CSV/TSV ↔ JSON |
+| Codificación | Base64/Base64URL, componentes URL, generador de códigos QR (SVG/PNG), conversor de bases numéricas y timestamps Unix/ISO |
 | Seguridad | UUID v4/v7, contraseñas, hashes e inspección JWT |
-| Redes y sistemas | IPv4 y CIDR |
+| Redes y sistemas | IPv4 y CIDR, inspector de URL |
 | Desarrollo | Regex, comparación de texto y Markdown |
 | Diseño | Conversión HEX, RGB(A), HSL(A) y HSV(A) |
 
-El dashboard y las rutas se alimentan de un catálogo de 15 herramientas. Incluye búsqueda bilingüe por nombres y sinónimos, paleta Ctrl/Cmd + K, favoritos reordenables, historial opcional, temas claro/oscuro/sistema y preferencias importables. Ctrl/Cmd + Intro ejecuta la herramienta abierta.
+El dashboard y las rutas se alimentan de un catálogo de 19 herramientas. Incluye búsqueda bilingüe por nombres y sinónimos, paleta Ctrl/Cmd + K, favoritos reordenables, historial opcional, temas claro/oscuro/sistema y preferencias importables. Ctrl/Cmd + Intro ejecuta la herramienta abierta.
 
 La identidad combina índigo, cian y fondos azulados, con Inter, JetBrains Mono y Lucide. Consulta [DESIGN.md](DESIGN.md) y el [contrato de interacción](UX-CONTRACT.md).
 
@@ -67,6 +67,6 @@ Las entradas e intermedios permanecen en memoria. Los favoritos y preferencias s
 
 Los editores aceptan hasta 1 MiB por entrada. Regex y diff tienen un plazo de ejecución. La vista previa Markdown escapa HTML incrustado y mantiene las imágenes sin cargar. El inspector JWT decodifica el contenido sin verificar la firma. MD5 y SHA-1 se incluyen para comprobaciones heredadas.
 
-[Roadmap](ROADMAP.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)
+[Auditoría y mejoras propuestas](docs/AUDITORIA.md) · [Roadmap](ROADMAP.md) · [Contribuir](CONTRIBUTING.md) · [Seguridad](SECURITY.md) · [Cambios](CHANGELOG.md) · [Licencia MIT](LICENSE)
 
 Desarrollado por **NXDLabs**.

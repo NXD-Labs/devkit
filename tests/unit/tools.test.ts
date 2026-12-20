@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { tools, searchTools } from '../../src/app/core/catalog';
-import { formatJson, parseJson } from '../../src/app/tools/data-formats';
+import { csvToJson, formatJson, jsonToCsv, parseJson } from '../../src/app/tools/data-formats';
 import { evaluateRegex, compareText } from '../../src/app/tools/development-operations';
 import { convertColor } from '../../src/app/tools/design';
-import { convertTimestamp, decodeBase64, encodeBase64 } from '../../src/app/tools/encoding';
+import { convertNumberBase, convertTimestamp, decodeBase64, encodeBase64 } from '../../src/app/tools/encoding';
 import { loadTool } from '../../src/app/tools/load-tool';
-import { calculateIpv4 } from '../../src/app/tools/networking';
+import { calculateIpv4, inspectUrl } from '../../src/app/tools/networking';
 import { generatePassword, generateUuid, hashText, inspectJwt } from '../../src/app/tools/security';
 
 test('catalog resolves every definition and supports bilingual partial search', async () => {
@@ -14,8 +14,54 @@ test('catalog resolves every definition and supports bilingual partial search', 
   assert.ok(searchTools('comparar text').some(tool => tool.id === 'diff'));
   assert.equal(searchTools('codificador b64')[0]?.id, 'base64');
   assert.ok(searchTools('subred').some(tool => tool.id === 'ipv4'));
+  assert.equal(searchTools('url inspector')[0]?.id, 'url-inspector');
+  assert.equal(searchTools('csv a json')[0]?.id, 'csv-json');
   assert.equal(searchTools('impossible match').length, 0);
   for (const tool of tools) assert.equal(typeof (await loadTool(tool)).run, 'function');
+});
+
+test('CSV import preserves text, multiline fields, escapes and tab delimiters', () => {
+  assert.deepEqual(JSON.parse(csvToJson('\uFEFFid,nombre,nota\r\n001,Ana,"Hola,\r\nmundo ""DevKit"""\r\n002,Alex,\r\n')), [
+    { id: '001', nombre: 'Ana', nota: 'Hola,\r\nmundo "DevKit"' }, { id: '002', nombre: 'Alex', nota: '' },
+  ]);
+  assert.deepEqual(JSON.parse(csvToJson('id\tvalor\n1\t001', '\t')), [{ id: '1', valor: '001' }]);
+  assert.deepEqual(JSON.parse(csvToJson('__proto__,x\nvalue,1'))[0]['__proto__'], 'value');
+  for (const invalid of ['', 'a,a\n1,2', 'a,\n1,2', 'a,b\n1', 'a\n"missing', 'a\n"closed"extra']) {
+    assert.throws(() => csvToJson(invalid));
+  }
+});
+
+test('JSON to CSV keeps full number precision, union columns and quoted values', () => {
+  const source = String.raw`[{"id":9007199254740993,"name":"Ana, \"A\"", "nested":{"enabled":true}},{"id":2,"extra":null}]`;
+  const csv = jsonToCsv(source);
+  assert.deepEqual(JSON.parse(csvToJson(csv)), [
+    { id: '9007199254740993', name: 'Ana, "A"', nested: '{"enabled":true}', extra: '' },
+    { id: '2', name: '', nested: '', extra: '' },
+  ]);
+  assert.deepEqual(JSON.parse(csvToJson(jsonToCsv('[{"a":null},{}]'))), [{ a: '' }, { a: '' }]);
+  assert.equal(jsonToCsv('[{"a":"=1+1"}]', ',', true), 'a\r\n"\'=1+1"');
+  assert.equal(jsonToCsv('[{"a":"=1+1"}]'), 'a\r\n=1+1');
+  for (const invalid of ['[]', '{}', '[1]', '[{}]', '[{"":1}]', '[{"a":1,"a":2}]']) assert.throws(() => jsonToCsv(invalid));
+});
+
+test('number base conversion preserves integer precision and validates bases', () => {
+  assert.deepEqual(convertNumberBase('-0xFF', 'auto'), { binary: '-11111111', octal: '-377', decimal: '-255', hexadecimal: '-FF' });
+  assert.equal(convertNumberBase('9007199254740993', '10').hexadecimal, '20000000000001');
+  assert.equal(convertNumberBase('0B1', '16').decimal, '177');
+  assert.equal(convertNumberBase('0o755', 'auto').decimal, '493');
+  for (const [value, base] of [['102','2'], ['0x12','10'], ['1.5','auto'], ['123','7'], ['1'.repeat(4097),'10']]) {
+    assert.throws(() => convertNumberBase(value, base));
+  }
+});
+
+test('URL inspection preserves duplicate parameters and reports ports without exposing credentials separately', () => {
+  assert.deepEqual(inspectUrl('https://user:pass@example.com:8443/path?q=hola+mundo&q=dos&empty=#fragment'), {
+    protocol: 'https:', origin: 'https://example.com:8443', hostname: 'example.com', port: '8443', path: '/path',
+    query: [{ name: 'q', value: 'hola mundo' }, { name: 'q', value: 'dos' }, { name: 'empty', value: '' }],
+    fragment: 'fragment', hasCredentials: true,
+  });
+  assert.equal(inspectUrl('https://example.com:443/').port, null);
+  assert.throws(() => inspectUrl('javascript:alert(1)'));
 });
 
 test('JSON retains original numeric lexemes and rejects invalid grammar', () => {

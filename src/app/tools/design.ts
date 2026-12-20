@@ -70,7 +70,7 @@ export const designTools: Record<string, ToolDefinition> = {
       'Supports 3-, 4-, 6- and 8-digit HEX, RGB(A), HSL(A) and HSV(A). Alpha is shown in HEX and RGBA.'],
     run: ({ input }) => {
       const color = convertColor(input);
-      return { text: json(color), color: color.rgba };
+      return { text: json(color), color: color.hex };
     },
   },
 };

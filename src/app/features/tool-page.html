@@ -54,7 +54,7 @@
                 <label for="tool-input"><dk-icon name="terminal" />{{ def.inputLabel ? state.label(def.inputLabel) : state.t('Entrada','Input') }}</label>
                 <div>
                   @if (item.id === 'color') {
-                    <input class="color-picker" type="color" value="#6366f1" [attr.aria-label]="state.t('Elegir color','Pick a color')" (change)="navigateExampleColor($event)">
+                    <input class="color-picker" type="color" [value]="output()?.color?.slice(0, 7) ?? '#6366f1'" [attr.aria-label]="state.t('Elegir color','Pick a color')" (change)="navigateExampleColor($event)">
                   }
                   <input type="file" #fileInput hidden autocomplete="off" (change)="importFile($event)">
                   <button type="button" class="icon-button" [title]="state.t('Importar archivo','Import file')" [attr.aria-label]="state.t('Importar archivo','Import file')" (click)="fileInput.click()"><dk-icon name="upload" /></button>
@@ -75,7 +75,7 @@
           }
 
           <section class="editor-panel output-panel" aria-labelledby="result-title">
-            <div class="panel-header" [class.qr-panel-header]="item.id === 'qr'">
+            <div class="panel-header">
               <span id="result-title"><dk-icon name="code-xml" />{{ state.t('Resultado','Output') }}</span>
               <div>
                 @if (item.output === 'html') {

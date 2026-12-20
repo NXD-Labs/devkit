@@ -1,4 +1,5 @@
 import { json, result, ToolDefinition, ToolError } from './contracts';
+import { parseWebUrl } from './encoding';
 
 function toAddress(value: number) {
   return [24, 16, 8, 0].map(shift => (value >>> shift) & 255).join('.');
@@ -24,11 +25,27 @@ export function calculateIpv4(raw: string) {
   };
 }
 
+export function inspectUrl(raw: string) {
+  const url = parseWebUrl(raw);
+  return {
+    protocol: url.protocol, origin: url.origin, hostname: url.hostname, port: url.port || null,
+    path: url.pathname, query: Array.from(url.searchParams, ([name, value]) => ({ name, value })),
+    fragment: url.hash.slice(1), hasCredentials: Boolean(url.username || url.password),
+  };
+}
+
 export const networkTools: Record<string, ToolDefinition> = {
   ipv4: {
     example: '192.168.1.42/24', filename: 'subnet.json', action: ['Calcular subred', 'Calculate subnet'],
     note: ['Para /31 se muestran los dos extremos de un enlace punto a punto. /32 representa una dirección.',
       'For /31, both ends of a point-to-point link are shown. /32 represents one address.'],
     run: ({ input }) => result(json(calculateIpv4(input))),
+  },
+  'url-inspector': {
+    example: 'https://example.com:8443/search?q=DevKit&tag=web&tag=tools#results', filename: 'url.json',
+    inputLabel: ['Enlace', 'Link'], action: ['Inspeccionar URL', 'Inspect URL'],
+    note: ['Analiza enlaces HTTP(S) sin conectarse a ellos. Los parámetros conservan su orden y repeticiones. El puerto predeterminado se muestra como null.',
+      'Inspect HTTP(S) links without connecting to them. Parameters keep their order and duplicates. The default port is shown as null.'],
+    run: ({ input }) => result(json(inspectUrl(input))),
   },
 };

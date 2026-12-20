@@ -47,13 +47,13 @@ export class DashboardComponent {
   readonly filter = signal('');
   readonly categories = availableCategories;
   readonly total = tools.length;
-  readonly featured = tools.slice(0, 4);
   readonly favorites = computed(() => this.state.prefs().favorites.flatMap(id => toolById(id) ?? []));
   readonly recents = computed(() => this.state.recent().flatMap(entry => {
     const tool = toolById(entry.id);
     return tool ? [{ ...entry, tool }] : [];
   }));
   readonly visible = computed(() => {
+    if (this.page === 'category/:category' && !this.category()) return [];
     const category = this.category()?.id ?? this.filter();
     return searchTools(this.query()).filter(tool => !category || tool.category === category);
   });
@@ -69,6 +69,8 @@ export class DashboardComponent {
     catalog?.scrollIntoView({ block: 'start' });
     catalog?.focus({ preventScroll: true });
   }
+
+  resetFilters() { this.query.set(''); this.filter.set(''); }
 
   drop(event: CdkDragDrop<Tool[]>) { this.state.moveFavorite(event.previousIndex, event.currentIndex); }
   stamp(value: number) {

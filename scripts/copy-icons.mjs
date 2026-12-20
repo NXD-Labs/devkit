@@ -2,10 +2,10 @@ import { copyFile, mkdir } from 'node:fs/promises';
 
 const names = [
   'arrow-down', 'arrow-left', 'arrow-right', 'arrow-up', 'arrow-up-right', 'binary', 'braces',
-  'chart-no-axes-column', 'check', 'chevron-down', 'chevron-right', 'clock-3', 'code-xml', 'command',
-  'copy', 'database', 'download', 'external-link', 'file-check', 'file-text', 'fingerprint',
+  'calculator', 'chart-no-axes-column', 'check', 'chevron-down', 'chevron-right', 'clock-3', 'code-xml', 'command',
+  'copy', 'database', 'download', 'external-link', 'file-check', 'file-spreadsheet', 'file-text', 'fingerprint',
   'git-compare-arrows', 'github', 'globe', 'hash', 'key-round', 'layout-grid', 'link', 'menu',
-  'moon', 'network', 'palette', 'panel-left-close', 'panel-left-open', 'play', 'qr-code', 'regex', 'search',
+  'moon', 'network', 'palette', 'panel-left-close', 'panel-left-open', 'play', 'qr-code', 'regex', 'scan-search', 'search',
   'send', 'settings', 'shield-check', 'sparkles', 'star', 'sun', 'terminal', 'trash-2',
   'upload', 'workflow', 'x',
 ];

@@ -1,11 +1,13 @@
-<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">{{ state.t('Saltar al contenido','Skip to content') }}</a>
+<a class="skip-link" [attr.inert]="mobileOpen() ? '' : null" href="#main" (click)="$event.preventDefault(); main.focus()">{{ state.t('Saltar al contenido','Skip to content') }}</a>
 <div class="app-shell" [class.rail-collapsed]="collapsed()" [class.mobile-open]="mobileOpen()">
   @if (mobileOpen()) {
-    <button type="button" class="mobile-backdrop" [attr.aria-label]="state.t('Cerrar navegación','Close navigation')" (click)="mobileOpen.set(false)"></button>
+    <button type="button" class="mobile-backdrop" tabindex="-1" aria-hidden="true" (click)="closeMobile()"></button>
   }
-  <aside class="sidebar" id="primary-sidebar">
+  <aside class="sidebar" id="primary-sidebar" [cdkTrapFocus]="mobileOpen()"
+    [attr.role]="mobileOpen() ? 'dialog' : null" [attr.aria-modal]="mobileOpen() ? 'true' : null"
+    [attr.aria-label]="mobileOpen() ? state.t('Navegación principal','Main navigation') : null">
     <div class="brand-row">
-      <a class="brand" routerLink="/" (click)="mobileOpen.set(false)">
+      <a class="brand" routerLink="/" (click)="closeMobile()">
         <img src="devkit.svg" width="36" height="36" alt="">
         <span class="brand-copy"><strong>Dev<span>Kit</span></strong>&ngsp;<small>BY NXDLABS</small></span>
       </a>
@@ -15,9 +17,10 @@
         (click)="collapsed.set(!collapsed())">
         <dk-icon [name]="collapsed() ? 'panel-left-open' : 'panel-left-close'" />
       </button>
+      <button #mobileClose type="button" class="icon-button mobile-close" [attr.aria-label]="state.t('Cerrar navegación','Close navigation')" (click)="closeMobile()"><dk-icon name="x" /></button>
     </div>
 
-    <nav id="primary-nav" [attr.aria-label]="state.t('Navegación principal','Main navigation')" (click)="mobileOpen.set(false)">
+    <nav id="primary-nav" [attr.aria-label]="state.t('Navegación principal','Main navigation')" (click)="closeMobile()">
       <p class="nav-label">{{ state.t('ESPACIO DE TRABAJO','WORKSPACE') }}</p>
       <a routerLink="/" [class.current]="path() === '/'" [attr.aria-current]="path() === '/' ? 'page' : null" [title]="state.t('Inicio','Home')">
         <dk-icon name="layout-grid" /><span>{{ state.t('Inicio','Home') }}</span>
@@ -28,8 +31,8 @@
       <a routerLink="/recent" routerLinkActive="current" ariaCurrentWhenActive="page" [title]="state.t('Recientes','Recent')">
         <dk-icon name="clock-3" /><span>{{ state.t('Recientes','Recent') }}</span>
       </a>
-      <a routerLink="/workflows" routerLinkActive="current" ariaCurrentWhenActive="page" title="Workflows">
-        <dk-icon name="workflow" /><span>Workflows</span>
+      <a routerLink="/workflows" routerLinkActive="current" ariaCurrentWhenActive="page" [title]="state.t('Workflows · Roadmap','Workflows · Roadmap')">
+        <dk-icon name="workflow" /><span>Workflows</span><small class="nav-roadmap">{{ state.t('Roadmap','Roadmap') }}</small>
       </a>
 
       <p class="nav-label">{{ state.t('CATEGORÍAS','CATEGORIES') }}</p>
@@ -45,17 +48,17 @@
       </a>
     </nav>
 
-    <a class="local-status" routerLink="/privacy" [title]="state.t('Procesamiento local','Local processing')" (click)="mobileOpen.set(false)">
+    <a class="local-status" routerLink="/privacy" [title]="state.t('Procesamiento local','Local processing')" (click)="closeMobile()">
       <span class="local-dot"></span><span>{{ state.t('Procesamiento local','Local processing') }}&ngsp;<small>{{ state.t('Privacidad de DevKit','DevKit privacy') }}</small></span>
       <dk-icon name="chevron-right" />
     </a>
   </aside>
 
-  <div class="main-shell">
+  <div class="main-shell" [attr.inert]="mobileOpen() ? '' : null">
     <header class="topbar">
       <div class="breadcrumbs">
-        <button type="button" class="icon-button mobile-menu" [attr.aria-label]="state.t('Abrir navegación','Open navigation')"
-          aria-controls="primary-sidebar" [attr.aria-expanded]="mobileOpen()" (click)="mobileOpen.set(!mobileOpen())"><dk-icon name="menu" /></button>
+        <button #mobileToggle type="button" class="icon-button mobile-menu" [attr.aria-label]="state.t('Abrir navegación','Open navigation')"
+          aria-controls="primary-sidebar" [attr.aria-expanded]="mobileOpen()" (click)="openMobile()"><dk-icon name="menu" /></button>
         <a class="crumb-root" routerLink="/">DevKit</a><dk-icon class="crumb-chevron" name="chevron-right" />
         <span>{{ location() }}</span>
       </div>
@@ -71,7 +74,7 @@
           [title]="state.t('Cambiar tema','Change theme')" [attr.aria-label]="state.t('Cambiar tema','Change theme')">
           <dk-icon [name]="state.theme() === 'dark' ? 'sun' : 'moon'" />
         </button>
-        <a class="icon-button github-action" href="https://github.com/thepowerty/devkit" target="_blank" rel="noopener noreferrer"
+        <a class="icon-button github-action" href="https://github.com/NXD-Labs/devkit" target="_blank" rel="noopener noreferrer"
           aria-label="GitHub" title="GitHub"><dk-icon name="github" /></a>
       </div>
     </header>

@@ -10,6 +10,7 @@ export interface ToolRequest { input: string; secondary: string; options: Option
 export interface DiffPart { value: string; added?: boolean; removed?: boolean; }
 export interface ToolResult {
   text: string;
+  filename?: string;
   diff?: DiffPart[];
   color?: string;
   qrModules?: boolean[][];

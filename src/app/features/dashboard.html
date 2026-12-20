@@ -5,6 +5,7 @@
       <h1 id="home-title">{{ state.t('Tu kit de','Your developer') }}<br><em>{{ state.t('desarrollo.','toolkit.') }}</em></h1>
       <p class="hero-description">{{ state.t('Formatea, convierte y depura con herramientas que se ejecutan en tu navegador.', 'Format, convert and debug with tools that run right in your browser.') }}</p>
       <a href="#tool-catalog" class="button primary" (click)="explore($event)"><dk-icon name="layout-grid" />{{ state.t('Explorar herramientas','Explore tools') }}<dk-icon name="arrow-down" /></a>
+      <a class="mobile-example" routerLink="/tool/json-format" [queryParams]="{ example: '1' }">{{ state.t('Probar ejemplo JSON','Try JSON example') }} <dk-icon name="arrow-up-right" /></a>
     </div>
     <div class="hero-visual">
       <div class="terminal-card" aria-label="JSON">
@@ -73,6 +74,21 @@
       <a routerLink="/">{{ state.t('Volver al catálogo','Back to catalog') }}</a>
     </div>
   }
+  @if (!page && (favorites().length || recents().length)) {
+    <div class="dashboard-extras">
+      <section class="extra">
+        <header><h2><dk-icon name="star" />{{ state.t('Favoritos','Favorites') }}</h2><a routerLink="/favorites">{{ state.t('Ver todos','View all') }}</a></header>
+        @for (tool of favorites().slice(0, 3); track tool.id) { <a class="mini-link" [routerLink]="tool.route"><dk-icon [name]="tool.icon" />{{ state.label(tool.name) }}</a> }
+        @empty { <p>{{ state.t('Marca una herramienta con la estrella para acceder a ella aquí.', 'Star a tool to access it here.') }}</p> }
+      </section>
+      <section class="extra">
+        <header><h2><dk-icon name="clock-3" />{{ state.t('Recientes','Recent') }}</h2><a routerLink="/recent">{{ state.t('Ver todos','View all') }}</a></header>
+        @for (entry of recents().slice(0, 3); track entry.id) { <a class="mini-link" [routerLink]="entry.tool.route"><dk-icon [name]="entry.tool.icon" />{{ state.label(entry.tool.name) }}</a> }
+        @empty { <p>{{ state.t('Aquí aparecerán las herramientas que abras.', 'Tools you open will appear here.') }}</p> }
+      </section>
+    </div>
+  }
+  @if (!page || category()) {
   <section class="catalog" id="tool-catalog" #catalog tabindex="-1">
     <div class="section-heading">
       <div><h2>{{ page ? state.t('Herramientas','Tools') : state.t('Todas las herramientas','All tools') }}</h2>
@@ -80,7 +96,7 @@
       </div>
       <label class="catalog-search"><dk-icon name="search" />
         <input type="search" [attr.aria-label]="state.t('Filtrar catálogo','Filter catalog')" [placeholder]="state.t('Filtrar catálogo…','Filter catalog…')"
-          (input)="query.set($any($event.target).value)">
+          [value]="query()" (input)="query.set($any($event.target).value)">
       </label>
     </div>
     @if (!page) {
@@ -94,29 +110,14 @@
     <div class="tool-grid">
       @for (tool of visible(); track tool.id) { <dk-tool-card [tool]="tool" /> }
     </div>
-    @if (!visible().length) { <p class="empty">{{ state.t('No hay resultados para esta búsqueda.', 'No results match this search.') }}</p> }
+    @if (!visible().length) {
+      <div class="empty catalog-empty">
+        <p>{{ query() || filter() ? state.t('No hay resultados para esta búsqueda.', 'No results match this search.') : state.t('Todavía no hay herramientas en esta categoría.', 'This category does not have tools yet.') }}</p>
+        @if (query() || filter()) { <button class="button small" type="button" (click)="resetFilters()">{{ state.t('Limpiar filtros','Clear filters') }}</button> }
+      </div>
+    }
   </section>
-  @if (!page) {
-    <div class="dashboard-extras">
-      <section class="extra">
-        <header><h2><dk-icon name="star" />{{ state.t('Favoritos','Favorites') }}</h2><a routerLink="/favorites">{{ state.t('Ver todos','View all') }}</a></header>
-        @for (tool of favorites().slice(0, 3); track tool.id) { <a class="mini-link" [routerLink]="tool.route"><dk-icon [name]="tool.icon" />{{ state.label(tool.name) }}</a> }
-        @empty { <p>{{ state.t('Marca una herramienta con la estrella para acceder a ella aquí.', 'Star a tool to access it here.') }}</p> }
-      </section>
-      <section class="extra">
-        <header><h2><dk-icon name="clock-3" />{{ state.t('Recientes','Recent') }}</h2><a routerLink="/recent">{{ state.t('Ver todos','View all') }}</a></header>
-        @for (entry of recents().slice(0, 3); track entry.id) { <a class="mini-link" [routerLink]="entry.tool.route"><dk-icon [name]="entry.tool.icon" />{{ state.label(entry.tool.name) }}</a> }
-        @empty { <p>{{ state.t('Aquí aparecerán las herramientas que abras.', 'Tools you open will appear here.') }}</p> }
-      </section>
-      <section class="extra">
-        <header><h2><dk-icon name="workflow" />Workflows</h2><a routerLink="/workflows">{{ state.t('Ver roadmap','View roadmap') }}</a></header>
-        <p>{{ state.t('La ejecución de workflows está prevista para la Fase 4.', 'Workflow execution is planned for Phase 4.') }}</p>
-      </section>
-    </div>
-    <section class="recommended"><h2>{{ state.t('Recomendadas para empezar','Recommended to get started') }}</h2>
-      <div class="filter-bar">@for (tool of featured; track tool.id) {
-        <a class="button" [routerLink]="tool.route"><dk-icon [name]="tool.icon" />{{ state.label(tool.name) }}</a>
-      }</div>
-    </section>
+  } @else {
+    <p class="empty">{{ state.t('Esta categoría no existe. Puedes consultar todas las herramientas desde el catálogo.', 'This category does not exist. You can browse all tools in the catalog.') }}</p>
   }
 }

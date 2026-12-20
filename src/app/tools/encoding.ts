@@ -45,6 +45,36 @@ const timestampError = () => new ToolError([
   'Enter a Unix integer or an ISO 8601 date with a time zone.',
 ]);
 
+export function parseWebUrl(input: string): URL {
+  const link = input.trim();
+  const url = /^https?:\/\/[^/\\\s]/i.test(link) ? URL.parse(link) : null;
+  if (!url) throw new ToolError(['Introduce un enlace válido que empiece por https:// o http://.',
+    'Enter a valid link starting with https:// or http://.']);
+  return url;
+}
+
+export function convertNumberBase(input: string, requestedBase: string) {
+  const match = /^([+-]?)(\S+)$/.exec(input.trim());
+  const invalid = () => new ToolError(['Introduce un entero válido (hasta 4096 dígitos) para la base elegida.',
+    'Enter a valid integer (up to 4096 digits) in the selected base.']);
+  if (!match || match[2].length > 4098) throw invalid();
+  const [, sign, raw] = match;
+  const prefix = raw.slice(0, 2).toLowerCase();
+  const formats = [
+    { base: '2', prefix: '0b', pattern: /^[01]+$/ },
+    { base: '8', prefix: '0o', pattern: /^[0-7]+$/ },
+    { base: '10', prefix: '', pattern: /^\d+$/ },
+    { base: '16', prefix: '0x', pattern: /^[0-9a-f]+$/i },
+  ];
+  const format = requestedBase === 'auto' ? formats.find(item => item.prefix === prefix) ?? formats[2]
+    : formats.find(item => item.base === requestedBase);
+  if (!format) throw invalid();
+  const digits = format.prefix && prefix === format.prefix ? raw.slice(2) : raw;
+  if (digits.length > 4096 || !format.pattern.test(digits)) throw invalid();
+  const value = BigInt(format.prefix + digits) * (sign === '-' ? -1n : 1n);
+  return { binary: value.toString(2), octal: value.toString(8), decimal: value.toString(10), hexadecimal: value.toString(16).toUpperCase() };
+}
+
 const direction = choice('mode', ['Operación', 'Operation'], 'encode', [
   ['encode', ['Codificar', 'Encode']], ['decode', ['Decodificar', 'Decode']],
 ]);
@@ -69,18 +99,24 @@ export const encodingTools: Record<string, ToolDefinition> = {
       catch { throw new ToolError(['Codificación URL no válida.', 'Invalid URL encoding.']); }
     },
   },
+  'number-base': {
+    example: '0xDEADBEEF', filename: 'number-bases.json', action: ['Convertir número', 'Convert number'],
+    options: [choice('base', ['Base de entrada', 'Input base'], 'auto', [
+      ['auto', ['Automática (prefijos 0b, 0o, 0x)', 'Automatic (0b, 0o, 0x prefixes)']],
+      ['2', ['Binario (2)', 'Binary (2)']], ['8', ['Octal (8)', 'Octal (8)']],
+      ['10', ['Decimal (10)', 'Decimal (10)']], ['16', ['Hexadecimal (16)', 'Hexadecimal (16)']],
+    ])],
+    note: ['Admite enteros con signo. En modo automático, sin prefijo se interpreta como decimal. Los resultados son cadenas para conservar todos los dígitos.',
+      'Supports signed integers. Automatic mode treats unprefixed inputs as decimal. Results are strings to preserve every digit.'],
+    run: ({ input, options }) => result(json(convertNumberBase(input, options['base']))),
+  },
   qr: {
     example: 'https://example.com/', filename: 'codigo-qr.svg',
     inputLabel: ['Enlace', 'Link'], action: ['Generar QR', 'Generate QR'],
     note: ['Pega un enlace que empiece por https:// o http://. Puedes escanear el resultado o descargarlo como SVG o PNG.',
       'Paste a link starting with https:// or http://. You can scan the result or download it as SVG or PNG.'],
     run: ({ input }) => {
-      const link = input.trim();
-      const url = /^https?:\/\/[^/\\\s]/i.test(link) ? URL.parse(link) : null;
-      if (!url) {
-        throw new ToolError(['Introduce un enlace válido que empiece por https:// o http://.',
-          'Enter a valid link starting with https:// or http://.']);
-      }
+      const url = parseWebUrl(input);
       try {
         let qrModules: boolean[][] | undefined;
         const text = renderSVG(url.href, {

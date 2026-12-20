@@ -182,9 +182,15 @@ export class ToolPageComponent {
 
   download() {
     const output = this.output();
-    const filename = this.definition()?.filename;
+    const filename = output?.filename ?? this.definition()?.filename;
     if (output && filename) {
-      downloadText(output.text, filename, this.tool()?.output === 'svg' ? 'image/svg+xml;charset=utf-8' : undefined);
+      const extension = filename.split('.').at(-1);
+      const mime = extension === 'svg' ? 'image/svg+xml;charset=utf-8'
+        : extension === 'json' ? 'application/json;charset=utf-8'
+        : extension === 'html' ? 'text/html;charset=utf-8'
+        : extension === 'csv' ? 'text/csv;charset=utf-8'
+        : extension === 'tsv' ? 'text/tab-separated-values;charset=utf-8' : undefined;
+      downloadText(output.text, filename, mime);
     }
   }
 

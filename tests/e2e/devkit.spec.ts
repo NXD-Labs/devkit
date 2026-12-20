@@ -5,16 +5,65 @@ import { readFile } from 'node:fs/promises';
 test('opens catalog, filters bilingually and uses keyboard palette', async ({ page }) => {
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Tu kit de desarrollo.' })).toBeVisible();
-  await expect(page.locator('.tool-card')).toHaveCount(15);
+  await expect(page.locator('.tool-card')).toHaveCount(19);
   await page.getByRole('searchbox', { name: 'Filtrar catálogo' }).fill('JSON validator');
   await expect(page.locator('.tool-card')).toHaveCount(1);
   await page.keyboard.press('Control+k');
   const dialog = page.getByRole('dialog', { name: 'Paleta de comandos' });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole('searchbox').fill('base64');
+  const search = dialog.getByRole('combobox');
+  await search.fill('base64');
+  await expect(search).toHaveAttribute('aria-activedescendant', 'command-option-0');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/tool\/base64/);
   await expect(page.getByRole('heading', { name: 'Codificador Base64' })).toBeVisible();
+  await expect(page).toHaveTitle('Codificador Base64 | DevKit');
+  await expect(page.locator('main')).toBeFocused();
+});
+
+test('catalog recovers empty filters and missing categories, and mobile navigation restores focus', async ({ page }) => {
+  await page.goto('./');
+  const filter = page.getByRole('searchbox', { name: 'Filtrar catálogo' });
+  await filter.fill('unknown tool');
+  await expect(page.locator('.tool-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+  await expect(filter).toHaveValue('');
+  await expect(page.locator('.tool-card')).toHaveCount(19);
+  await page.goto('./#/category/desconocida');
+  await expect(page.getByRole('heading', { name: 'Categoría no disponible' })).toBeVisible();
+  await expect(page.locator('.tool-card')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Volver al catálogo' }).click();
+  await page.setViewportSize({ width: 320, height: 800 });
+  const menu = page.getByRole('button', { name: 'Abrir navegación' });
+  await menu.click();
+  const drawer = page.getByRole('dialog', { name: 'Navegación principal' });
+  await expect(drawer.getByRole('button', { name: 'Cerrar navegación' })).toBeFocused();
+  await expect(page.locator('.main-shell')).toHaveAttribute('inert', '');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+  await expect(drawer).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('new data converters and URL inspector process and download locally', async ({ page }) => {
+  await page.goto('./#/tool/csv-json');
+  await page.getByLabel('Entrada', { exact: true }).fill('id,nombre\n001,Ana');
+  await page.getByRole('button', { name: 'Convertir a JSON' }).click();
+  await expect(page.locator('.editor-output')).toContainText('"id": "001"');
+  await page.goto('./#/tool/json-csv');
+  await page.getByLabel('Entrada', { exact: true }).fill('[{"id":9007199254740993,"name":"Ana"}]');
+  await page.getByLabel('Separador').selectOption({ label: 'Tabulador (TSV)' });
+  await page.getByRole('button', { name: 'Convertir a CSV' }).click();
+  await expect(page.locator('.editor-output')).toContainText('9007199254740993');
+  const pending = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar resultado' }).click();
+  const file = await pending;
+  expect(file.suggestedFilename()).toBe('data.tsv');
+  expect(await readFile(await file.path(), 'utf8')).toBe('id\tname\r\n9007199254740993\tAna');
+  await page.goto('./#/tool/number-base?example=1');
+  await expect(page.locator('.editor-output')).toContainText('3735928559');
+  await page.goto('./#/tool/url-inspector?example=1');
+  await expect(page.locator('.editor-output')).toContainText('"value": "tools"');
 });
 
 test('finds the QR generator, previews and downloads SVG and PNG, and validates links', async ({ page }) => {
@@ -125,12 +174,24 @@ test('favorites, history and preferences persist without input content', async (
   await expect(page.getByLabel('Entrada', { exact: true })).toHaveValue('');
   await page.getByRole('navigation').getByRole('link', { name: 'Recientes' }).click();
   await expect(page.locator('.recent-row').first()).toContainText('Codificador Base64');
+  await page.getByRole('navigation').getByRole('link', { name: 'Inicio' }).click();
+  await expect(page.locator('.dashboard-extras')).toBeVisible();
+  await expect(page.locator('.dashboard-extras').getByRole('link', { name: 'Codificador Base64' })).toHaveCount(2);
   await page.getByRole('button', { name: /Change language to English/ }).click();
   await page.getByRole('button', { name: 'Change theme' }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page).toHaveTitle('DevKit | Developer tools');
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('never-persist-this');
+});
+
+test('color conversion synchronizes the color picker with the result', async ({ page }) => {
+  await page.goto('./#/tool/color');
+  await page.getByLabel('Entrada', { exact: true }).fill('rgba(255, 0, 0, .5)');
+  await page.getByRole('button', { name: 'Convertir color' }).click();
+  await expect(page.locator('.editor-output')).toContainText('#FF000080');
+  await expect(page.getByLabel('Elegir color')).toHaveValue('#ff0000');
 });
 
 test('Markdown preview escapes embedded HTML and blocks inline images', async ({ page }) => {

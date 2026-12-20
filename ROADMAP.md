@@ -1,6 +1,6 @@
 # Roadmap
 
-1. **MVP.** Registro y contratos tipados, dashboard y búsqueda bilingüe, favoritos y preferencias, editores compartidos y 14 utilidades. Pruebas deterministas, Playwright y GitHub Pages.
+1. **MVP.** Registro y contratos tipados, dashboard y búsqueda bilingüe, favoritos y preferencias, editores compartidos y 19 utilidades. Pruebas deterministas, Playwright y GitHub Pages.
 2. **Developer Pro.** Monaco, PWA y estrategia de caché de recursos, cliente REST con CORS, generadores de configuración y criptografía avanzada.
 3. **Data Tools.** SQL por dialectos, SQLite WASM en un worker, conversiones, exploración y gráficos de datos.
 4. **Workflows.** Puerto de ejecución sobre contratos de tipo, edición de pasos, cancelación, resultados en memoria y configuración importable.
